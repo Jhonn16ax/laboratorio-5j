@@ -197,7 +197,7 @@ let crates=CRATE_START.map(q=>({...q})),arenaClock=0;
 let running=false,paused=false,finished=false,lastTime=0,aiClock=0,roundTime=90,projectiles=[],particles=[],session=null,shotCooldown=0,playerMeleeCooldown=0,enemyShotCooldown=0,enemyMeleeCooldown=0,enemyCopyJumpCooldown=0;
 let aiMemoryEnabled=true,simulationRunning=false;
 const player={...ROBOT_CONFIGS[selectedRobotKey],x:145,y:FLOOR-78,w:58,h:78,hp:ROBOT_CONFIGS[selectedRobotKey].maxHp,en:100,vx:0,vy:0,face:1,ground:true,platformId:null,springLock:0,hazardClock:0,def:false,flash:0,attack:0};
-const enemy={x:990,y:FLOOR-78,w:62,h:78,hp:MAX_HP,en:100,vx:0,vy:0,face:-1,ground:true,platformId:null,springLock:0,hazardClock:0,def:false,flash:0,attack:0};
+const enemy={x:990,y:FLOOR-78,w:62,h:78,hp:MAX_HP,en:100,vx:0,vy:0,face:-1,ground:true,platformId:null,springLock:0,hazardClock:0,def:false,flash:0,attack:0,aiLastDecisionX:990,aiStuckTime:0,aiLastRequestedMove:0};
 const blankStats=()=>({left:0,right:0,jumps:0,shots:0,longRangeShots:0,melee:0,blocks:0,actions:0});
 const TACTIC_IDS=['basic','copy','dodge','counter','predict','reposition','approach','defend'];
 function blankExperience(){const tactics={};TACTIC_IDS.forEach(id=>tactics[id]={attempts:0,dealt:0,received:0});return {rounds:0,tactics,lastWorked:'',lastFailed:'',lesson:'Jugará una partida y medirá el resultado de sus tácticas.'}}
@@ -312,6 +312,50 @@ function chooseNexusDecision(input,profile){
  }
  return {id:'defend',label:'DEFENDER Y RECUPERAR',reason:'Nexus espera a recuperar energía y evita exponerse mientras prepara su siguiente ataque.',observation:'Energía actual: '+Math.floor(input.enemyEnergy)+'/100.',move:-face*35,defend:true,shoot:false,melee:false};
 }
+function recoverNexusMovement(decision,dist){
+ const center=ARENA_WIDTH/2,enemyCenter=enemy.x+enemy.w/2;
+ const inward=enemyCenter>=center?-1:1;
+ const activeSpring=SPRINGS.find(s=>enemy.x+enemy.w>s.x&&enemy.x<s.x+s.w);
+ const rightLimit=ARENA_WIDTH-enemy.w-22,leftLimit=22;
+ const atEdge=enemy.x>=rightLimit-100||enemy.x<=leftLimit+65;
+ const previousX=Number.isFinite(enemy.aiLastDecisionX)?enemy.aiLastDecisionX:enemy.x;
+ const madeProgress=Math.abs(enemy.x-previousX);
+ if(Math.abs(enemy.aiLastRequestedMove||0)>65&&madeProgress<3)enemy.aiStuckTime=(enemy.aiStuckTime||0)+.22;
+ else enemy.aiStuckTime=Math.max(0,(enemy.aiStuckTime||0)-.12);
+ enemy.aiLastDecisionX=enemy.x;
+ enemy.aiLastRequestedMove=decision.move||0;
+
+ // The springs sit at the arena ends. Never let a retreat tactic keep pushing Nexus into one.
+ const movingOutward=(decision.move||0)*inward<0;
+ if(activeSpring&&(movingOutward||Math.abs(decision.move||0)<25)){
+  decision.move=inward*175;
+  decision.jump=enemy.ground&&enemyCopyJumpCooldown<=0?-440:decision.jump;
+  decision.defend=false;
+  decision.label='SALIR DE ZONA DE IMPULSO';
+  decision.reason='Nexus detectó que el trampolín lo estaba manteniendo junto al borde. Se desplaza hacia el centro para volver al combate.';
+  decision.observation='Recuperación de movimiento: cambia de dirección y evita quedarse rebotando en el mismo impulso.';
+  enemy.aiStuckTime=0;
+ }else if(atEdge&&movingOutward){
+  decision.move=inward*170;
+  decision.defend=false;
+  decision.label='VOLVER A LA ARENA';
+  decision.reason='Nexus llegó al límite de la arena y cambia la dirección para no quedar atrapado.';
+  decision.observation='Límite detectado: ahora se mueve hacia el centro del escenario.';
+  enemy.aiStuckTime=0;
+ }
+
+ // Detect collision loops (for example, repeatedly pushing against a crate or arena edge).
+ if(enemy.aiStuckTime>=.44){
+  decision.move=inward*190;
+  decision.jump=enemy.ground&&enemyCopyJumpCooldown<=0?-470:decision.jump;
+  decision.defend=false;
+  decision.label='RECUPERAR MOVIMIENTO';
+  decision.reason='Nexus detectó que no avanzaba. Salta el obstáculo y cambia de dirección para regresar al combate.';
+  decision.observation='Sistema anti-bloqueo activado: evita repetir la misma dirección cuando no hay progreso.';
+  enemy.aiStuckTime=0;
+ }
+ return decision;
+}
 function adaptNexus(dist,dx,incoming){
  const decision=chooseNexusDecision({
   distance:dist,dx,incomingProjectile:!!incoming,enemyEnergy:enemy.en,enemyGround:enemy.ground,
@@ -319,6 +363,7 @@ function adaptNexus(dist,dx,incoming){
   playerHp:player.hp,playerMaxHp:player.maxHp,range:Number($('range').value),
   shotCooldown:enemyShotCooldown,meleeCooldown:enemyMeleeCooldown
  },{ratios:ratios(),experience:memory.experience||blankExperience()});
+ recoverNexusMovement(decision,dist);
  enemy.face=Math.sign(dx)||-1;enemy.vx=decision.move||0;enemy.def=!!decision.defend;
  if(decision.jump&&enemy.ground&&enemyCopyJumpCooldown<=0){enemy.vy=decision.jump;enemy.ground=false;enemyCopyJumpCooldown=.9;playSound('jump')}
  setAITactic(decision.id);
@@ -404,7 +449,7 @@ function playSound(kind){
  }catch(_){}
 }
 function updateSoundButton(){$('soundBtn').textContent=soundEnabled?'🔊 Sonido activado':'🔇 Sonido desactivado'}
-function resetRound(){$('resultOverlay').hidden=true;$('robotSelect').disabled=simulationRunning;Object.assign(player,{x:145,y:FLOOR-78,hp:player.maxHp,en:100,vx:0,vy:0,face:1,ground:true,platformId:null,springLock:0,hazardClock:0,def:false,flash:0,attack:0});Object.assign(enemy,{x:990,y:FLOOR-78,hp:MAX_HP,en:100,vx:0,vy:0,face:-1,ground:true,platformId:null,springLock:0,hazardClock:0,def:false,flash:0,attack:0});projectiles=[];particles=[];crates=CRATE_START.map(q=>({...q}));arenaClock=0;const lift=PLATFORMS.find(q=>q.id==='lift');lift.x=lift.baseX;lift.dx=0;PLATFORMS.forEach(q=>{if(q.moving)q.phase=0});session=makeSession();replayIndex=0;replayHeld={left:false,right:false,block:false};shotCooldown=0;playerMeleeCooldown=0;enemyShotCooldown=0;enemyMeleeCooldown=0;roundTime=90;running=false;paused=false;finished=false;aiClock=0;$('startBtn').disabled=simulationRunning;$('pauseBtn').disabled=true;$('pauseBtn').textContent='Pausar';$('status').textContent='● LISTO PARA JUGAR';$('startBtn').textContent='Iniciar partida';$('rangeValue').textContent=$('range').value+' px';say('Pulsa «Iniciar partida» para comenzar.');showAI('PARTIDA LISTA','Nexus está preparado. Al reiniciar la partida, la memoria de rondas anteriores se conserva.','La táctica, el motivo y los límites se mostrarán aquí durante el combate.');updateHUD();updateCombatInput();refreshLearning()}
+function resetRound(){$('resultOverlay').hidden=true;$('robotSelect').disabled=simulationRunning;Object.assign(player,{x:145,y:FLOOR-78,hp:player.maxHp,en:100,vx:0,vy:0,face:1,ground:true,platformId:null,springLock:0,hazardClock:0,def:false,flash:0,attack:0});Object.assign(enemy,{x:990,y:FLOOR-78,hp:MAX_HP,en:100,vx:0,vy:0,face:-1,ground:true,platformId:null,springLock:0,hazardClock:0,def:false,flash:0,attack:0,aiLastDecisionX:990,aiStuckTime:0,aiLastRequestedMove:0});projectiles=[];particles=[];crates=CRATE_START.map(q=>({...q}));arenaClock=0;const lift=PLATFORMS.find(q=>q.id==='lift');lift.x=lift.baseX;lift.dx=0;PLATFORMS.forEach(q=>{if(q.moving)q.phase=0});session=makeSession();replayIndex=0;replayHeld={left:false,right:false,block:false};shotCooldown=0;playerMeleeCooldown=0;enemyShotCooldown=0;enemyMeleeCooldown=0;roundTime=90;running=false;paused=false;finished=false;aiClock=0;$('startBtn').disabled=simulationRunning;$('pauseBtn').disabled=true;$('pauseBtn').textContent='Pausar';$('status').textContent='● LISTO PARA JUGAR';$('startBtn').textContent='Iniciar partida';$('rangeValue').textContent=$('range').value+' px';say('Pulsa «Iniciar partida» para comenzar.');showAI('PARTIDA LISTA','Nexus está preparado. Al reiniciar la partida, la memoria de rondas anteriores se conserva.','La táctica, el motivo y los límites se mostrarán aquí durante el combate.');updateHUD();updateCombatInput();refreshLearning()}
 function updateArena(dt){
  arenaClock+=dt;
  for(const platform of PLATFORMS){
