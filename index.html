@@ -885,13 +885,13 @@ window.addEventListener('keyup',ev=>{const k=normalizeGameKey(ev);keys[k]=false}
 window.addEventListener('blur',clearPressedKeys);window.addEventListener('pagehide',clearPressedKeys);document.addEventListener('visibilitychange',()=>{if(document.hidden)clearPressedKeys()});
 
 
-const DECISION_TEST_KEY='robotArenaAI.project3.savedTests.v1';
+const DECISION_TEST_KEY='robotArenaAI.project3.savedTests.v2';
 function defaultDecisionTests(){
  const baseExperience=blankExperience();
  return [
   {id:'P1',name:'Jugador que dispara a media distancia',input:{distance:250,dx:250,incomingProjectile:false,enemyEnergy:70,enemyGround:true,playerAirborne:false,range:230,shotCooldown:0},ratios:{left:.10,right:.10,jump:.05,shot:.35,melee:.03,block:.02},expected:'ESQUIVAR Y CONTRAATACAR'},
-  {id:'P2',name:'Jugador que prefiere golpes cercanos',input:{distance:170,dx:170,incomingProjectile:false,enemyEnergy:70,enemyGround:true,playerAirborne:false,range:230,shotCooldown:0},ratios:{left:.06,right:.06,jump:.05,shot:.04,melee:.24,block:.02},expected:'CONTRARRESTAR GOLPES'},
-  {id:'P3',name:'Jugador que salta con frecuencia',input:{distance:280,dx:280,incomingProjectile:false,enemyEnergy:70,enemyGround:true,playerAirborne:true,range:230,shotCooldown:0},ratios:{left:.05,right:.05,jump:.32,shot:.08,melee:.04,block:.02},expected:'ANTICIPAR SALTOS'}
+  {id:'P2',name:'Jugador que prefiere golpes cercanos',input:{distance:170,dx:170,incomingProjectile:false,enemyEnergy:70,enemyGround:true,playerAirborne:false,range:230,shotCooldown:0},ratios:{left:.06,right:.06,jump:.05,shot:.04,melee:.24,block:.02},expected:'MANTENER DISTANCIA'},
+  {id:'P3',name:'Jugador que salta con frecuencia',input:{distance:280,dx:280,incomingProjectile:false,enemyEnergy:70,enemyGround:true,playerAirborne:true,range:230,shotCooldown:0},ratios:{left:.05,right:.05,jump:.32,shot:.08,melee:.04,block:.02},expected:'ANTICIPAR TU SALTO'}
  ].map(test=>({...test,experience:JSON.parse(JSON.stringify(baseExperience))}));
 }
 function loadDecisionTests(){
