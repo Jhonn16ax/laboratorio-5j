@@ -89,7 +89,7 @@
    <div class="level-heading"><div class="label">EVOLUCIÓN DE NEXUS</div><b id="levelTitle">Nexus básico · Nivel 1</b></div>
    <div class="level-xp-row"><span id="levelXp">0 / 70 XP</span><span id="levelNextLabel">Siguiente nivel: 2</span></div>
    <div class="meter level-meter"><i id="levelMeter" style="width:0%"></i></div>
-   <p class="note" id="levelPerk">Nivel 1: tácticas básicas de combate, distancia y evasión.</p>
+   <p class="note" id="levelPerk">Nivel 1: tácticas básicas de combate, distancia y evasión. El jugador tiene ventaja de daño para derrotar a Nexus.</p>
    <p class="note" id="levelNextPerk">Próxima mejora: Nexus táctico.</p>
   </div>
   <p class="note" id="learnSummary">Todavía no hay suficientes partidas para reconocer un patrón.</p>
@@ -401,15 +401,17 @@ function ratios(){
 }
 function level(){const xp=Math.max(0,Number(memory.xp)||0);let current=1;for(let i=1;i<LEVEL_XP.length;i++){if(xp>=LEVEL_XP[i])current=i+1;else break}return current}
 function levelTitle(value=level()){return ['Nexus básico','Nexus táctico','Nexus blindado','Nexus veloz','Nexus avanzado','Nexus élite'][value-1]||'Nexus élite'}
-function levelPerk(value=level()){return ['Tácticas básicas: acercarse, atacar dentro del alcance, esquivar y evitar obstáculos.','Plasma mejorado: proyectiles más rápidos, más daño y menor tiempo entre disparos.','Blindaje reforzado: +10 puntos de vida máxima.','Movilidad táctica: +15% de velocidad de desplazamiento frente al nivel 1.','Reactor optimizado: recuperación de energía más rápida y ataques más frecuentes.','Nexus élite: máximo blindaje, proyectiles y golpes mejorados, y movilidad superior.'][value-1]||'Mejoras de combate desbloqueadas.'}
+function levelPerk(value=level()){return ['Tácticas básicas: acercarse, atacar dentro del alcance, esquivar y evitar obstáculos.','Nexus mejora su puntería y su lectura de movimientos. Tu plasma también gana +1 de daño.','Nexus gana +4 puntos de vida máxima. Tu arsenal mejora y causa más daño.','Nexus gana movilidad moderada. Tu daño de plasma y golpes continúa aumentando.','Nexus recupera energía un poco más rápido. Tu arsenal recibe otra mejora.','Nexus alcanza su evolución máxima, pero el jugador también obtiene el máximo bono de daño para poder derrotarlo.'][value-1]||'Mejoras de combate desbloqueadas.'}
 function nextLevelPerk(value=level()){return value>=6?'Nivel máximo alcanzado: Nexus desbloqueó todas sus mejoras.':'Próxima mejora: '+levelTitle(value+1)+'. '+levelPerk(value+1)}
-function nexusMaxHp(){return MAX_HP+Math.max(0,level()-2)*10}
-function nexusMoveMultiplier(){return 1+(level()-1)*.05}
-function nexusEnergyRegen(){return 8+(level()-1)*1.25}
-function nexusProjectileSpeed(){return 560+(level()-1)*30}
-function nexusProjectileDamage(){return Math.min(14,9+(level()-1))}
-function nexusShotCooldown(){return Math.max(.85,1.5-(level()-1)*.13)}
-function nexusMeleeDamage(){return Math.min(18,11+Math.floor((level()-1)*1.4))}
+function nexusMaxHp(){return MAX_HP+Math.max(0,level()-1)*4}
+function nexusMoveMultiplier(){return .94+(level()-1)*.022}
+function nexusEnergyRegen(){return 6+(level()-1)*.4}
+function nexusProjectileSpeed(){return 520+(level()-1)*12}
+function nexusProjectileDamage(){return Math.min(8,5+Math.floor((level()-1)*.6))}
+function nexusShotCooldown(){return Math.max(1.45,2-(level()-1)*.08)}
+function nexusMeleeDamage(){return Math.min(11,7+Math.floor((level()-1)*.8))}
+function playerProjectileDamage(){return player.shotDamage+Math.max(0,level()-1)}
+function playerMeleePower(){return player.meleeDamage+Math.max(0,level()-1)}
 function matchXpReward(report){return 35+Math.min(30,Math.round((report.damageDealt||0)*.18))+Math.min(10,Math.round((report.duration||0)*.1))+(report.winner==='Nexus'?15:8)}
 function renderLevelProgress(){const current=level(),xp=Math.max(0,Number(memory.xp)||0),start=LEVEL_XP[current-1],next=LEVEL_XP[current]??null,earned=xp-start,required=next===null?0:next-start,percent=next===null?100:Math.max(0,Math.min(100,earned/required*100));$('levelTitle').textContent=levelTitle(current)+' · Nivel '+current;$('levelXp').textContent=next===null?xp+' XP · MÁXIMO':earned+' / '+required+' XP';$('levelNextLabel').textContent=next===null?'Nivel máximo':'Siguiente: '+(current+1);$('levelMeter').style.width=percent+'%';$('levelPerk').textContent='Desbloqueado: '+levelPerk(current);$('levelNextPerk').textContent=nextLevelPerk(current)}
 function dominantPattern(){const r=ratios();if(!hasLearnedPattern()&&(session?.actions||0)<6)return 'Reuniendo datos de tus movimientos';const patterns=[['Saltas con frecuencia',r.jump],['Disparas con frecuencia',r.shot],['Prefieres el combate cercano',r.melee],['Te mueves más hacia la izquierda',r.left],['Te mueves más hacia la derecha',r.right]];patterns.sort((a,b)=>b[1]-a[1]);return patterns[0][1]>.2?patterns[0][0]:'Tu estilo todavía es variado'}
@@ -617,7 +619,7 @@ function shoot(from,to,isPlayer){
  let aimY=to.y+to.h*.45;
  if(!isPlayer){const flight=Math.min(.5,Math.abs(to.x-from.x)/620);const bias=ratios();let lead=to.vx*flight;if(bias.right>bias.left+.12)lead+=24;if(bias.left>bias.right+.12)lead-=24;aimY=to.y+to.h*.45+to.vy*flight*.38;if(bias.jump>.22&&to.y<FLOOR-to.h-8)aimY=FLOOR-28;aimY=Math.max(75,Math.min(FLOOR-15,aimY))}
  const dx=(to.x+to.w/2)-startX,dy=aimY-startY,dir=Math.sign(dx)||from.face,speed=isPlayer?610:nexusProjectileSpeed(),angle=Math.atan2(dy,Math.abs(dx));
- projectiles.push({x:startX,y:startY,vx:dir*Math.cos(angle)*speed,vy:Math.sin(angle)*speed,owner:isPlayer?'player':'enemy',life:1.5,damage:isPlayer?player.shotDamage:nexusProjectileDamage(),color:isPlayer?'#57edff':'#ff6379',r:7});
+ projectiles.push({x:startX,y:startY,vx:dir*Math.cos(angle)*speed,vy:Math.sin(angle)*speed,owner:isPlayer?'player':'enemy',life:1.5,damage:isPlayer?playerProjectileDamage():nexusProjectileDamage(),color:isPlayer?'#57edff':'#ff6379',r:7});
  if(isPlayer)say('¡Disparo de plasma!');return true;
 }
 
@@ -629,7 +631,7 @@ function melee(from,to,isPlayer){
  from.en-=12;
  if(isPlayer){playerMeleeCooldown=.5;record('melee')}else enemyMeleeCooldown=.72;
  from.attack=.22;playSound('melee');
- const damage=isPlayer?player.meleeDamage:nexusMeleeDamage(),applied=to.def?damage*.22:damage;
+ const damage=isPlayer?playerMeleePower():nexusMeleeDamage(),applied=to.def?damage*.22:damage;
  to.hp=Math.max(0,to.hp-applied);
  if(isPlayer)recordTacticDamage('received',applied);else recordTacticDamage('dealt',applied);
  to.flash=.18;burst(to.x+to.w/2,to.y+to.h*.43,'#ffe28a');playSound('hit');
