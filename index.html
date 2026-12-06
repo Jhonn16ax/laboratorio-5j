@@ -231,7 +231,7 @@ function renderExperience(){
 }
 let replayIndex=0,replayHeld={left:false,right:false,block:false};
 function record(action){if(!session||!running||paused||finished)return;session[action]=(session[action]||0)+1;session.actions++;const pulse={jumps:'jump',shots:'shoot',melee:'melee'}[action];if(pulse)session.timeline.push({t:Number(session.elapsed.toFixed(2)),type:'tap',action:pulse})}
-function capturePlayerInput(dt){if(!session)return;session.elapsed+=dt;session.sampleClock+=dt;if(session.sampleClock<.08)return;session.sampleClock=0;const state={left:!!(keys.a||keys.ArrowLeft),right:!!(keys.d||keys.ArrowRight),block:!!keys.k};const signature=JSON.stringify(state);if(signature!==session.lastInputSignature){session.timeline.push({t:Number(session.elapsed.toFixed(2)),type:'state',state});session.lastInputSignature=signature}}
+function capturePlayerInput(dt){if(!session)return;session.elapsed+=dt;session.sampleClock+=dt;if(session.sampleClock<.08)return;session.sampleClock=0;const state={left:!!(keys.a||keys.ArrowLeft),right:!!(keys.d||keys.ArrowRight),block:!!keys.k};if(state.left){session.left++;session.actions++}if(state.right){session.right++;session.actions++}if(state.block){session.blocks++;session.actions++}const signature=JSON.stringify(state);if(signature!==session.lastInputSignature){session.timeline.push({t:Number(session.elapsed.toFixed(2)),type:'state',state});session.lastInputSignature=signature}}
 function hasLearnedPattern(){return Array.isArray(memory.timeline)&&memory.timeline.some(e=>e.type==='tap'||(e.type==='state'&&e.state&&(e.state.left||e.state.right||e.state.block)))}
 function replayPreviousPattern(){const line=memory.timeline||[];let lastTap='Copiando la secuencia guardada';while(replayIndex<line.length&&line[replayIndex].t<=session.elapsed){const event=line[replayIndex++];if(event.type==='state'){replayHeld={left:!!event.state.left,right:!!event.state.right,block:!!event.state.block}}else if(event.type==='tap'){lastTap=event.action==='jump'?'SALTAR':event.action==='shoot'?'DISPARAR':'GOLPE';enemy.face=Math.sign((player.x+player.w/2)-(enemy.x+enemy.w/2))||-1;if(event.action==='jump'&&enemy.ground){enemy.vy=-500;enemy.ground=false;playSound('jump')}else if(event.action==='shoot'&&enemy.en>=15){shoot(enemy,player,false)}else if(event.action==='melee'&&enemy.en>=12){melee(enemy,player,false)}}}enemy.vx=replayHeld.left&&!replayHeld.right?165:replayHeld.right&&!replayHeld.left?-165:0;enemy.def=replayHeld.block;enemy.face=enemy.vx<0?-1:enemy.vx>0?1:(Math.sign((player.x+player.w/2)-(enemy.x+enemy.w/2))||-1);const active=[];if(replayHeld.left)active.push('mover a la derecha');if(replayHeld.right)active.push('mover a la izquierda');if(replayHeld.block)active.push('defenderse');showAI('COPIANDO TU PARTIDA ANTERIOR','Nexus está reproduciendo las acciones que guardó de tu ronda anterior.','Acciones actuales: '+(active.length?active.join(', '):lastTap)+'. La secuencia se reproduce en el mismo orden, reflejada en la arena.')}
 
@@ -653,17 +653,18 @@ const dx=(player.x+player.w/2)-(enemy.x+enemy.w/2),dist=Math.abs(dx);
 aiClock-=dt;
 if(aiClock<=0){
  aiClock=.22;
- if(!aiMemoryEnabled){setAITactic('basic');enemy.face=Math.sign(dx)||-1;enemy.vx=dist>150?enemy.face*78:0;enemy.def=false;if(dist<112&&enemyMeleeCooldown<=0&&enemy.en>=12)melee(enemy,player,false);showAI('MODO SIN MEMORIA','Nexus usa únicamente su comportamiento básico y no consulta los patrones guardados de partidas anteriores.','La memoria está desactivada para esta prueba; solo reacciona a la distancia y a las condiciones actuales.')}
- else if(memory.experience.rounds>=1&&hasLearnedPattern()){
-  const incoming=projectiles.find(b=>b.owner==='player'&&Math.abs(b.x-enemy.x)<185&&Math.abs(b.y-(enemy.y+enemy.h*.45))<65);
-  adaptNexus(dist,dx,incoming)
- }else{
-  setAITactic('basic');enemy.face=Math.sign(dx)||-1;enemy.vx=dist>150?enemy.face*78:0;enemy.def=false;
-  if(dist<112&&enemyMeleeCooldown<=0&&enemy.en>=12)melee(enemy,player,false);
-  showAI('SIN EXPERIENCIA PREVIA','Esta es la primera partida: Nexus no conoce tus hábitos ni tiene movimientos anteriores para copiar. Solo usa un movimiento básico mientras observa.','Todavía no hay memoria guardada. Tus movimientos de esta partida se registrarán para reproducirlos en la siguiente.');
- }
-}
-const predictedEnemyX=enemy.x+enemy.vx*.22;
+ if(!aiMemoryEnabled){
+   setAITactic('basic');enemy.face=Math.sign(dx)||-1;enemy.vx=dist>150?enemy.face*78:0;enemy.def=false;
+   if(dist<112&&enemyMeleeCooldown<=0&&enemy.en>=12)melee(enemy,player,false);
+   showAI('MODO SIN MEMORIA','Nexus usa su estrategia base sin consultar patrones guardados de partidas anteriores.','Esta prueba permite comparar su comportamiento inicial con el modo que utiliza memoria.');
+  }else{
+   const incoming=projectiles.find(b=>b.owner==='player'&&Math.abs(b.x-enemy.x)<185&&Math.abs(b.y-(enemy.y+enemy.h*.45))<65);
+   adaptNexus(dist,dx,incoming);
+   if(memory.experience.rounds===0){
+    $('aiObservation').textContent+=' Conocimiento inicial activo: Nexus ya sabe acercarse, atacar dentro del rango, esquivar proyectiles y evitar obstáculos; está empezando a reconocer tu estilo durante esta partida.';
+   }
+  }
+}const predictedEnemyX=enemy.x+enemy.vx*.22;
 const approachingHazard=HAZARDS.find(h=>predictedEnemyX+enemy.w>h.x-12&&predictedEnemyX<h.x+h.w+12);
 if(approachingHazard&&enemy.ground&&Math.abs(enemy.y+enemy.h-FLOOR)<3&&Math.abs(enemy.vx)>25){
  enemy.vy=-530;enemy.ground=false;playSound('jump');showAI('SALTAR ZONA ELÉCTRICA','Nexus detectó una zona peligrosa en su trayectoria y salta para evitarla.','Zona eléctrica: '+approachingHazard.x+'–'+(approachingHazard.x+approachingHazard.w)+' px.');
