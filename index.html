@@ -92,7 +92,7 @@
   <div class="note">Golpes cercanos <span id="meleePct">0%</span><div class="meter"><i id="meleeMeter"></i></div></div>
   <p class="note">La memoria se guarda solo en este navegador mediante almacenamiento local.</p>
   <div class="memory-log"><div class="label">LO QUE NEXUS RECUERDA</div><p class="note" id="longRangeMemory">Aún no hay disparos registrados para calcular una tendencia de larga distancia.</p></div>
-  <div class="memory-log"><div class="label">¿CÓMO APRENDE NEXUS?</div><p class="note">Durante cada partida registra los cambios de movimiento y acciones como saltar, disparar y golpear. Al terminar guarda la secuencia y los resultados de sus tácticas. Desde la segunda partida combina los hábitos detectados con el daño que causó y recibió por táctica para elegir cuándo atacar, esquivar, acercarse o defenderse.</p></div>
+  <div class="memory-log"><div class="label">¿CÓMO APRENDE NEXUS?</div><p class="note">Durante la partida analiza tus acciones recientes y cambia su respuesta. Al terminar guarda el patrón y el daño causado o recibido por cada táctica. En partidas siguientes da más peso a tus hábitos recientes y reduce las tácticas que le dieron malos resultados.</p></div>
 
   <div class="memory-log"><div class="label">APRENDIZAJE POR EXPERIENCIA</div><p class="note">Rondas de experiencia analizadas: <b id="experienceRounds">0</b>. Nexus compara el daño que causa y recibe al usar cada táctica para decidir qué repetir y qué cambiar.</p>
    <p class="note"><b>Lo que le funcionó:</b> <span id="experienceWorked">Todavía necesita combatir para descubrirlo.</span></p>
@@ -206,7 +206,7 @@ function tacticScore(row){return row&&row.attempts?((row.dealt-row.received)/row
 function bestTacticId(experience){let best='',score=-Infinity;TACTIC_IDS.forEach(id=>{const row=experience.tactics[id];if(row&&row.attempts>=1&&tacticScore(row)>score){score=tacticScore(row);best=id}});return best}
 function worstTacticId(experience){let worst='',score=Infinity;TACTIC_IDS.forEach(id=>{const row=experience.tactics[id];if(row&&row.attempts>=1&&tacticScore(row)<score){score=tacticScore(row);worst=id}});return worst}
 
-function loadMemory(){try{const raw=localStorage.getItem(STORE_KEY);if(!raw)return {matches:0,stats:blankStats(),timeline:[],lastReport:null,previousReport:null,experience:blankExperience()};const data=JSON.parse(raw),base=blankExperience(),saved=data.experience||{};return {matches:Number(data.matches)||0,stats:{...blankStats(),...(data.stats||{})},timeline:Array.isArray(data.timeline)?data.timeline:[],lastReport:data.lastReport||null,previousReport:data.previousReport||null,experience:{...base,...saved,tactics:{...base.tactics,...(saved.tactics||{})}}}}catch(_){return {matches:0,stats:blankStats(),timeline:[],lastReport:null,previousReport:null,experience:blankExperience()}}}
+function loadMemory(){try{const raw=localStorage.getItem(STORE_KEY);if(!raw)return {matches:0,stats:blankStats(),recentMatches:[],timeline:[],lastReport:null,previousReport:null,experience:blankExperience()};const data=JSON.parse(raw),base=blankExperience(),saved=data.experience||{};return {matches:Number(data.matches)||0,stats:{...blankStats(),...(data.stats||{})},recentMatches:Array.isArray(data.recentMatches)?data.recentMatches.slice(-5):[],timeline:Array.isArray(data.timeline)?data.timeline:[],lastReport:data.lastReport||null,previousReport:data.previousReport||null,experience:{...base,...saved,tactics:{...base.tactics,...(saved.tactics||{})}}}}catch(_){return {matches:0,stats:blankStats(),recentMatches:[],timeline:[],lastReport:null,previousReport:null,experience:blankExperience()}}}
 let memory=loadMemory();
 function saveMemory(){try{localStorage.setItem(STORE_KEY,JSON.stringify(memory));return true}catch(_){return false}}
 function makeSession(){return {...blankStats(),elapsed:0,sampleClock:0,lastInputSignature:'',timeline:[{t:0,type:'state',state:{left:false,right:false,block:false}}],tactics:blankExperience().tactics,currentTactic:''}}
@@ -235,65 +235,123 @@ function capturePlayerInput(dt){if(!session)return;session.elapsed+=dt;session.s
 function hasLearnedPattern(){return Array.isArray(memory.timeline)&&memory.timeline.some(e=>e.type==='tap'||(e.type==='state'&&e.state&&(e.state.left||e.state.right||e.state.block)))}
 function replayPreviousPattern(){const line=memory.timeline||[];let lastTap='Copiando la secuencia guardada';while(replayIndex<line.length&&line[replayIndex].t<=session.elapsed){const event=line[replayIndex++];if(event.type==='state'){replayHeld={left:!!event.state.left,right:!!event.state.right,block:!!event.state.block}}else if(event.type==='tap'){lastTap=event.action==='jump'?'SALTAR':event.action==='shoot'?'DISPARAR':'GOLPE';enemy.face=Math.sign((player.x+player.w/2)-(enemy.x+enemy.w/2))||-1;if(event.action==='jump'&&enemy.ground){enemy.vy=-500;enemy.ground=false;playSound('jump')}else if(event.action==='shoot'&&enemy.en>=15){shoot(enemy,player,false)}else if(event.action==='melee'&&enemy.en>=12){melee(enemy,player,false)}}}enemy.vx=replayHeld.left&&!replayHeld.right?165:replayHeld.right&&!replayHeld.left?-165:0;enemy.def=replayHeld.block;enemy.face=enemy.vx<0?-1:enemy.vx>0?1:(Math.sign((player.x+player.w/2)-(enemy.x+enemy.w/2))||-1);const active=[];if(replayHeld.left)active.push('mover a la derecha');if(replayHeld.right)active.push('mover a la izquierda');if(replayHeld.block)active.push('defenderse');showAI('COPIANDO TU PARTIDA ANTERIOR','Nexus está reproduciendo las acciones que guardó de tu ronda anterior.','Acciones actuales: '+(active.length?active.join(', '):lastTap)+'. La secuencia se reproduce en el mismo orden, reflejada en la arena.')}
 
+
+function learnedTacticScore(id,experience){
+ const row=experience.tactics[id]||{attempts:0,dealt:0,received:0};
+ return {attempts:row.attempts||0,score:tacticScore(row)};
+}
 function chooseNexusDecision(input,profile){
- const r=profile.ratios,exp=profile.experience;
- const best=bestTacticId(exp),worst=worstTacticId(exp),face=Math.sign(input.dx)||-1;
+ const r=profile.ratios,exp=profile.experience||blankExperience();
+ const face=Math.sign(input.dx)||-1;
  const canShoot=input.enemyEnergy>=15&&input.shotCooldown<=0;
+ const canMelee=input.enemyEnergy>=12&&input.meleeCooldown<=0;
+ const score=id=>learnedTacticScore(id,exp);
+ const counter=score('counter'),dodge=score('dodge'),predict=score('predict');
+ const reposition=score('reposition'),approach=score('approach');
+ const preferDodge=counter.attempts>=2&&counter.score<-1.2;
+ const dodgeHasWorked=dodge.attempts>=2&&dodge.score>counter.score+1.2;
+
+ // Immediate threats take priority, but Nexus can counterattack while evading.
  if(input.incomingProjectile&&input.enemyGround&&input.enemyEnergy>8){
-  return {id:'dodge',label:'ESQUIVAR DISPAROS',reason:'Nexus detectó un proyectil cercano y salta para evitarlo.',observation:'Disparos detectados en la memoria: '+Math.round(r.shot*100)+'% de tus acciones.',move:0,jump:-440,defend:true,shoot:false};
+  return {id:'dodge',label:'ESQUIVAR Y CONTRAATACAR',reason:'Nexus detectó un proyectil cercano. Salta para evitarlo y busca una oportunidad de responder.',observation:'La memoria detectó que usas disparos; Nexus combina evasión y respuesta.',move:-face*45,jump:-455,defend:true,shoot:canShoot,melee:false};
+ }
+ // A player who is holding defense is harder to damage head-on, so Nexus changes angle.
+ if(input.playerBlocking&&input.distance<255){
+  return {id:'reposition',label:'BUSCAR UN ÁNGULO',reason:'Detectó que Atlas está defendiendo. Nexus se mueve para no insistir con el mismo ataque frontal.',observation:'La defensa actual de Atlas está influyendo en la táctica.',move:-face*115,defend:false,shoot:false,melee:false};
+ }
+ // Close combat becomes more dynamic: use melee when safe, retreat or jump when countering fails.
+ if(input.distance<112&&canMelee&&!input.playerBlocking){
+  if(preferDodge||dodgeHasWorked){
+   return {id:'dodge',label:'ESQUIVAR Y REENTRAR',reason:'Los resultados anteriores muestran que atacar de frente fue poco efectivo. Nexus esquiva y prepara otra entrada.',observation:'Nexus está evitando repetir una táctica que recibió demasiado daño.',move:-face*95,jump:input.enemyGround?-340:0,defend:false,shoot:false,melee:false};
+  }
+  return {id:'counter',label:'COMBO DE CERCANÍA',reason:'Atlas está al alcance. Nexus aprovecha la oportunidad para ejecutar un golpe y continuar el combate.',observation:'La memoria reconoce que el combate cercano es una oportunidad de ataque.',move:0,defend:false,shoot:false,melee:true};
  }
  if(r.melee>.12&&input.distance<205){
-  const counterFailed=exp.tactics.counter.attempts>=2&&tacticScore(exp.tactics.counter)<0;
-  const dodgeWorked=exp.tactics.dodge.attempts>0&&tacticScore(exp.tactics.dodge)>tacticScore(exp.tactics.counter);
-  if(!counterFailed&&!dodgeWorked){
-   return {id:'counter',label:'CONTRARRESTAR GOLPES',reason:'Nexus detectó que te acercas para golpear. Intenta mantener distancia y responder con plasma.',observation:'Golpes cercanos detectados: '+Math.round(r.melee*100)+'% de tus acciones.',move:-face*145,defend:false,shoot:canShoot};
+  if(preferDodge||dodgeHasWorked){
+   return {id:'dodge',label:'EVITAR COMBATE CERCANO',reason:'Contraatacar de frente le hizo recibir daño. Nexus ahora salta y gana espacio antes de atacar.',observation:'Comparación aprendida: esquivar tuvo mejores resultados que contraatacar.',move:-face*95,jump:input.enemyGround?-390:0,defend:false,shoot:canShoot,melee:false};
   }
-  return {id:'dodge',label:'EVITAR COMBATE CERCANO',reason:'Los resultados anteriores indican que esquivar funcionó mejor que contraatacar.',observation:'Nexus cambia de táctica según el daño recibido y causado.',move:0,jump:input.enemyGround?-390:0,defend:false,shoot:false};
+  return {id:'counter',label:'CONTRARRESTAR GOLPES',reason:'Nexus detectó que Atlas se acerca para golpear. Mantiene distancia y responde con plasma.',observation:'Golpes cercanos detectados: '+Math.round(r.melee*100)+'% de tus acciones.',move:-face*145,defend:false,shoot:canShoot,melee:false};
  }
+ // Predict jumps only when the player is actually airborne, otherwise reposition to avoid a predictable loop.
  if(r.jump>.16&&input.playerAirborne&&canShoot){
-  return {id:'predict',label:'ANTICIPAR SALTOS',reason:'Nexus aprendió que sueles saltar e intenta apuntar cuando estás en el aire.',observation:'Saltos detectados: '+Math.round(r.jump*100)+'% de tus acciones.',move:0,defend:false,shoot:true};
- }
- if(r.shot>.18&&input.distance>120&&input.distance<370){
-  return {id:'reposition',label:'ESQUIVAR Y CONTRAATACAR',reason:'Nexus aprendió que disparas con frecuencia. Cambia su posición y contraataca cuando tiene energía.',observation:'Disparos detectados: '+Math.round(r.shot*100)+'% de tus acciones.',move:-face*105,defend:false,shoot:canShoot};
- }
- if(Math.abs(r.right-r.left)>.08&&input.distance>140){
-  return {id:'predict',label:'ANTICIPAR Y ATACAR',reason:'Detectó hacia qué lado sueles moverte, cambia su posición y dispara cuando puede.',observation:'Dirección predominante: '+(r.right>r.left?'derecha':'izquierda')+'.',move:-face*100,defend:false,shoot:canShoot};
- }
- if(input.distance>input.range+25){
-  const repositionWorked=best==='reposition'&&exp.tactics.reposition.attempts>=2&&tacticScore(exp.tactics.reposition)>tacticScore(exp.tactics.approach);
-  if((worst==='approach'&&exp.tactics.approach.attempts>=2&&tacticScore(exp.tactics.approach)<-2)||repositionWorked){
-   return {id:'reposition',label:'EVITAR TÁCTICA POCO EFECTIVA',reason:'Acercarse le hizo recibir demasiado daño o cambiar de posición dio mejor resultado.',observation:'Experiencia registrada: '+exp.lesson,move:-face*80,defend:false,shoot:canShoot};
+  if(predict.attempts>=2&&predict.score<-1.2){
+   return {id:'reposition',label:'CAMBIAR PUNTO DE ATAQUE',reason:'Anticipar saltos no dio buen resultado. Nexus cambia de posición y busca otro ángulo.',observation:'La experiencia redujo la prioridad de anticipar saltos.',move:-face*105,defend:false,shoot:canShoot,melee:false};
   }
-  return {id:'approach',label:'ACERCARSE',reason:'La distancia supera el rango de ataque. Nexus avanza para reducirla.',observation:'Patrón aprendido: '+dominantPattern()+'.',move:face*135,defend:false,shoot:false};
+  return {id:'predict',label:'ANTICIPAR SALTOS',reason:'Nexus aprendió que Atlas suele saltar y ajusta la altura de sus disparos para interceptarlo.',observation:'Saltos detectados: '+Math.round(r.jump*100)+'% de tus acciones.',move:face*35,defend:false,shoot:true,melee:false};
+ }
+ // Counter frequent shots instead of endlessly retreating. A bad tactic is replaced with a different response.
+ if(r.shot>.18&&input.distance>120&&input.distance<390){
+  if(reposition.attempts>=2&&reposition.score<-1.5){
+   return {id:'approach',label:'ROMPER LA DISTANCIA',reason:'Cambiar de posición no funcionó bien contra tus disparos. Nexus intenta acercarse para acortar tu espacio de ataque.',observation:'Aprendió a reducir la distancia frente a un jugador que dispara mucho.',move:face*155,defend:false,shoot:canShoot,melee:false};
+  }
+  return {id:'reposition',label:'ESQUIVAR Y CONTRAATACAR',reason:'Nexus recuerda que Atlas dispara con frecuencia. Se desplaza y devuelve fuego cuando tiene energía.',observation:'Disparos detectados en las partidas recientes: '+Math.round(r.shot*100)+'% de tus acciones.',move:-face*105,defend:false,shoot:canShoot,melee:false};
+ }
+ // Read directional habits and aim ahead of the player's movement.
+ if(Math.abs(r.right-r.left)>.08&&input.distance>140){
+  if(predict.attempts>=2&&predict.score<-1.2){
+   return {id:'approach',label:'PRESIONAR AL JUGADOR',reason:'Predecir tu dirección fue poco efectivo. Nexus cambia el ritmo y se acerca para obligarte a reaccionar.',observation:'La experiencia está reduciendo la repetición de la táctica predictiva.',move:face*130,defend:false,shoot:canShoot,melee:false};
+  }
+  return {id:'predict',label:'ANTICIPAR Y ATACAR',reason:'Detectó hacia qué lado suele moverse Atlas. Se adelanta a esa dirección y prepara un disparo.',observation:'Dirección predominante: '+(r.right>r.left?'derecha':'izquierda')+'.',move:-face*88,defend:false,shoot:canShoot,melee:false};
+ }
+ // Distance and tactical results both influence whether Nexus approaches or keeps space.
+ if(input.distance>input.range+25){
+  const approachFailed=approach.attempts>=2&&approach.score<-1.2;
+  const repositionBetter=reposition.attempts>=2&&reposition.score>approach.score+1;
+  if(approachFailed||repositionBetter){
+   return {id:'reposition',label:'CAMBIAR LA ESTRATEGIA',reason:'Acercarse produjo resultados negativos. Nexus mantiene espacio y busca una oportunidad más segura.',observation:'Lección aprendida: '+(exp.lesson||'probar una táctica diferente')+'.',move:-face*75,defend:false,shoot:canShoot,melee:false};
+  }
+  return {id:'approach',label:'ACERCARSE CON PRESIÓN',reason:'La distancia supera el rango preferido. Nexus avanza y se prepara para atacar al entrar en alcance.',observation:'Distancia actual: '+Math.round(input.distance)+' px; rango de ataque: '+input.range+' px.',move:face*155,defend:false,shoot:false,melee:false};
+ }
+ // Pressure a weakened player, otherwise vary between ranged and close attacks.
+ if(input.playerHp<input.playerMaxHp*.38&&input.distance<330){
+  return {id:'counter',label:'PRESIÓN FINAL',reason:'Atlas tiene poca vida. Nexus aumenta la presión para intentar cerrar el combate.',observation:'Vida restante de Atlas: '+Math.ceil(input.playerHp)+'/'+input.playerMaxHp+'.',move:face*95,defend:false,shoot:canShoot,melee:canMelee&&input.distance<112};
  }
  if(canShoot){
-  return {id:'predict',label:'ATACAR CON PREDICCIÓN',reason:'Nexus usa los patrones de rondas anteriores para elegir el momento de atacar.',observation:'Patrón aprendido: '+dominantPattern()+'.',move:0,defend:false,shoot:true};
+  const keepDistance=r.shot>.1||r.melee>.1;
+  return {id:keepDistance?'reposition':'predict',label:keepDistance?'ATAQUE CON MOVIMIENTO':'ATAQUE CALCULADO',reason:keepDistance?'Nexus combina movimiento y disparo para no quedarse quieto frente a Atlas.':'Nexus busca una ventana de disparo y ajusta su puntería según los movimientos observados.',observation:'Estilo reciente: '+dominantPattern()+'.',move:keepDistance?-face*55:face*30,defend:false,shoot:true,melee:false};
  }
- return {id:'defend',label:'DEFENDERSE Y RECUPERAR',reason:'Nexus evita exponerse mientras recupera energía.',observation:'Energía actual: '+Math.floor(input.enemyEnergy)+'/100.',move:0,defend:true,shoot:false};
+ return {id:'defend',label:'DEFENDER Y RECUPERAR',reason:'Nexus espera a recuperar energía y evita exponerse mientras prepara su siguiente ataque.',observation:'Energía actual: '+Math.floor(input.enemyEnergy)+'/100.',move:-face*35,defend:true,shoot:false,melee:false};
 }
 function adaptNexus(dist,dx,incoming){
  const decision=chooseNexusDecision({
   distance:dist,dx,incomingProjectile:!!incoming,enemyEnergy:enemy.en,enemyGround:enemy.ground,
-  playerAirborne:player.y+player.h<FLOOR-30,range:Number($('range').value),shotCooldown:enemyShotCooldown
+  playerAirborne:player.y+player.h<FLOOR-30,playerBlocking:player.def,playerEnergy:player.en,
+  playerHp:player.hp,playerMaxHp:player.maxHp,range:Number($('range').value),
+  shotCooldown:enemyShotCooldown,meleeCooldown:enemyMeleeCooldown
  },{ratios:ratios(),experience:memory.experience||blankExperience()});
  enemy.face=Math.sign(dx)||-1;enemy.vx=decision.move||0;enemy.def=!!decision.defend;
- if(decision.jump&&enemy.ground){enemy.vy=decision.jump;enemy.ground=false;playSound('jump')}
+ if(decision.jump&&enemy.ground&&enemyCopyJumpCooldown<=0){enemy.vy=decision.jump;enemy.ground=false;enemyCopyJumpCooldown=.9;playSound('jump')}
  setAITactic(decision.id);
+ if(decision.melee&&enemy.en>=12&&enemyMeleeCooldown<=0)melee(enemy,player,false);
  if(decision.shoot&&enemy.en>=15&&enemyShotCooldown<=0)shoot(enemy,player,false);
  showAI(decision.label,decision.reason,decision.observation);
 }
 
 function totalStats(){const a=memory.stats,b=session||blankStats(),out={};Object.keys(blankStats()).forEach(k=>out[k]=(a[k]||0)+(b[k]||0));return out}
-function ratios(){const s=memory.stats,n=Math.max(1,s.actions);return {left:s.left/n,right:s.right/n,jump:s.jumps/n,shot:s.shots/n,melee:s.melee/n,block:s.blocks/n}}
+function ratios(){
+ const keys=['left','right','jumps','shots','melee','blocks','actions'];
+ const combined=Object.fromEntries(keys.map(key=>[key,0]));
+ const profiles=(memory.recentMatches||[]).slice(-5);
+ let totalWeight=0;
+ profiles.forEach((match,index)=>{
+  const weight=.55+.45*((index+1)/Math.max(1,profiles.length));
+  keys.forEach(key=>combined[key]+=(Number(match.stats?.[key])||0)*weight);
+  totalWeight+=weight;
+ });
+ if(session){const liveWeight=1.4;keys.forEach(key=>combined[key]+=(Number(session[key])||0)*liveWeight);totalWeight+=liveWeight}
+ if(!profiles.length&&!session){keys.forEach(key=>combined[key]=Number(memory.stats[key])||0);totalWeight=1}
+ const n=Math.max(1,combined.actions);
+ return {left:combined.left/n,right:combined.right/n,jump:combined.jumps/n,shot:combined.shots/n,melee:combined.melee/n,block:combined.blocks/n};
+}
 function level(){return Math.min(5,1+Math.floor(memory.matches/2))}
-function dominantPattern(){const r=ratios();if(!hasLearnedPattern()&&(session?.actions||0)<8)return 'Reuniendo datos de tus movimientos';const patterns=[['Saltas con frecuencia',r.jump],['Disparas con frecuencia',r.shot],['Prefieres el combate cercano',r.melee],['Te mueves más hacia la izquierda',r.left],['Te mueves más hacia la derecha',r.right]];patterns.sort((a,b)=>b[1]-a[1]);return patterns[0][1]>.28?patterns[0][0]:'Tu estilo todavía es variado'}
+function dominantPattern(){const r=ratios();if(!hasLearnedPattern()&&(session?.actions||0)<6)return 'Reuniendo datos de tus movimientos';const patterns=[['Saltas con frecuencia',r.jump],['Disparas con frecuencia',r.shot],['Prefieres el combate cercano',r.melee],['Te mueves más hacia la izquierda',r.left],['Te mueves más hacia la derecha',r.right]];patterns.sort((a,b)=>b[1]-a[1]);return patterns[0][1]>.2?patterns[0][0]:'Tu estilo todavía es variado'}
 
 function currentPlayerActionLabel(){
  const actions=[];
  if(keys.j)actions.push('golpeando');if(keys.l||keys.space)actions.push('disparando');if(keys.w||keys.ArrowUp)actions.push('saltando');if(keys.k)actions.push('defendiéndose');if(keys.a||keys.ArrowLeft)actions.push('moviéndose a la izquierda');if(keys.d||keys.ArrowRight)actions.push('moviéndose a la derecha');
  return actions.length?actions.join(', '):'quieto';
 }
-function updateCombatInput(){const distance=Math.round(Math.abs((player.x+player.w/2)-(enemy.x+enemy.w/2)));const node=$('aiInput');if(node)node.textContent='Distancia: '+distance+' px · Atlas: '+currentPlayerActionLabel()+' · Energía de Nexus: '+Math.floor(enemy.en)+'/100.'}
+function updateCombatInput(){const distance=Math.round(Math.abs((player.x+player.w/2)-(enemy.x+enemy.w/2)));const node=$('aiInput');if(node)node.textContent='Distancia: '+distance+' px · Atlas: '+currentPlayerActionLabel()+' · Energía de Nexus: '+Math.floor(enemy.en)+'/100.';const stats=totalStats(),shots=stats.shots||0,longShots=stats.longRangeShots||0,r=ratios(),memoryNode=$('longRangeMemory');if(memoryNode){const total=r.left+r.right+r.jump+r.shot+r.melee+r.block;const summary=dominantPattern();memoryNode.textContent='Nexus recuerda tu estilo reciente: '+summary+'. Disparos: '+Math.round(r.shot*100)+'%; saltos: '+Math.round(r.jump*100)+'%; golpes: '+Math.round(r.melee*100)+'%. '+(shots?'Disparos de larga distancia: '+longShots+' de '+shots+'.':'Todavía está reuniendo datos de esta partida.')}}
 function showAI(action,reason,observation){$('aiAction').textContent=action;$('aiReason').textContent=reason;$('aiObservation').textContent=observation;updateCombatInput()}
 function timelineLabel(event){
  if(event.type==='tap')return event.action==='jump'?'Saltó':event.action==='shoot'?'Disparó':'Golpeó';
@@ -532,6 +590,7 @@ function finishRound(){
  const latestTimeline=(session.timeline||[]).concat([{t:Number((session.elapsed+.01).toFixed(2)),type:'state',state:{left:false,right:false,block:false}}]);
  const hasUsefulInput=latestTimeline.some(event=>event.type==='tap'||(event.type==='state'&&event.state&&(event.state.left||event.state.right||event.state.block)));
  if(hasUsefulInput)memory.timeline=latestTimeline.slice(-900);
+ memory.recentMatches=Array.isArray(memory.recentMatches)?memory.recentMatches:[];memory.recentMatches.push({match:report.match,winner:report.winner,damageDealt:report.damageDealt,damageReceived:report.damageReceived,stats:{...blankStats(),...Object.fromEntries(Object.keys(blankStats()).map(key=>[key,Number(session[key])||0]))}});memory.recentMatches=memory.recentMatches.slice(-5);
  const stored=saveMemory();session=makeSession();
  $('pauseBtn').disabled=true;$('robotSelect').disabled=simulationRunning;$('startBtn').disabled=simulationRunning;$('startBtn').textContent='Siguiente partida';$('status').textContent='● RONDA TERMINADA';
  if(winner==='Atlas'){say('¡Victoria de '+player.label+'! Nexus guardó tus movimientos.');playSound('win')}
@@ -561,7 +620,7 @@ if(aiClock<=0){
 }
 const predictedEnemyX=enemy.x+enemy.vx*.22;
 const approachingHazard=HAZARDS.find(h=>predictedEnemyX+enemy.w>h.x-12&&predictedEnemyX<h.x+h.w+12);
-if(memory.matches!==1&&approachingHazard&&enemy.ground&&Math.abs(enemy.y+enemy.h-FLOOR)<3&&Math.abs(enemy.vx)>25){
+if(approachingHazard&&enemy.ground&&Math.abs(enemy.y+enemy.h-FLOOR)<3&&Math.abs(enemy.vx)>25){
  enemy.vy=-530;enemy.ground=false;playSound('jump');showAI('SALTAR ZONA ELÉCTRICA','Nexus detectó una zona peligrosa en su trayectoria y salta para evitarla.','Zona eléctrica: '+approachingHazard.x+'–'+(approachingHazard.x+approachingHazard.w)+' px.');
 }
 const oldEnemyX=enemy.x;enemy.x=Math.max(12,Math.min(ARENA_WIDTH-enemy.w-12,enemy.x+enemy.vx*dt));resolveCrateCollision(enemy,oldEnemyX);applyVerticalPhysics(enemy,dt);applyHazards(enemy);
@@ -639,7 +698,7 @@ $('invalidMoveTest').onclick=()=>{
 };
 runSavedDecisionTests();
 
-function createBlankMemory(){return {matches:0,stats:blankStats(),timeline:[],lastReport:null,previousReport:null,experience:blankExperience()}}
+function createBlankMemory(){return {matches:0,stats:blankStats(),recentMatches:[],timeline:[],lastReport:null,previousReport:null,experience:blankExperience()}}
 function createRandomPlans(seed){
  let state=seed>>>0;if(!state)state=0x6d2b79f5;
  const random=()=>{state^=state<<13;state^=state>>>17;state^=state<<5;return (state>>>0)/4294967296};
@@ -705,7 +764,7 @@ $('soundBtn').onclick=()=>{soundEnabled=!soundEnabled;try{localStorage.setItem('
 $('resultNextBtn').onclick=()=>{$('resultOverlay').hidden=true;$('startBtn').click()};
 $('resultCloseBtn').onclick=()=>{$('resultOverlay').hidden=true};
 $('range').oninput=()=>{$('rangeValue').textContent=$('range').value+' px';if(running)showAI('RECALCULANDO','Cambiaste el rango de ataque. Nexus usará la nueva condición.','Nuevo rango: '+$('range').value+' px.')};
-$('clearMemoryBtn').onclick=()=>{if(!confirm('¿Borrar toda la memoria de movimientos aprendida por Nexus en este navegador?'))return;memory={matches:0,stats:blankStats(),timeline:[],lastReport:null,previousReport:null,experience:blankExperience()};saveMemory();replayIndex=0;replayHeld={left:false,right:false,block:false};refreshLearning();showAI('MEMORIA REINICIADA','Nexus olvidó los patrones guardados.','Empezará a reconocer tu estilo desde cero.');say('Memoria aprendida borrada. La ronda actual no se modificó.')};
+$('clearMemoryBtn').onclick=()=>{if(!confirm('¿Borrar toda la memoria de movimientos aprendida por Nexus en este navegador?'))return;memory={matches:0,stats:blankStats(),recentMatches:[],timeline:[],lastReport:null,previousReport:null,experience:blankExperience()};saveMemory();replayIndex=0;replayHeld={left:false,right:false,block:false};refreshLearning();showAI('MEMORIA REINICIADA','Nexus olvidó los patrones guardados.','Empezará a reconocer tu estilo desde cero.');say('Memoria aprendida borrada. La ronda actual no se modificó.')};
 
 updateSoundButton();renderMemoryTimeline();renderMatchHistory();updateCombatInput();
 
