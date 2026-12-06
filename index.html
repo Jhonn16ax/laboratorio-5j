@@ -339,7 +339,7 @@ function ratios(){
   totalWeight+=weight;
  });
  if(session){const liveWeight=1.4;keys.forEach(key=>combined[key]+=(Number(session[key])||0)*liveWeight);totalWeight+=liveWeight}
- if(!profiles.length&&!session){keys.forEach(key=>combined[key]=Number(memory.stats[key])||0);totalWeight=1}
+ if(!profiles.length){const legacyWeight=session?.actions?0.35:1;keys.forEach(key=>combined[key]+=(Number(memory.stats[key])||0)*legacyWeight);totalWeight+=legacyWeight}
  const n=Math.max(1,combined.actions);
  return {left:combined.left/n,right:combined.right/n,jump:combined.jumps/n,shot:combined.shots/n,melee:combined.melee/n,block:combined.blocks/n};
 }
