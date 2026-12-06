@@ -385,8 +385,8 @@ function recoverNexusMovement(decision,dist){
  const atEdge=enemy.x>=rightLimit-100||enemy.x<=leftLimit+65;
  const previousX=Number.isFinite(enemy.aiLastDecisionX)?enemy.aiLastDecisionX:enemy.x;
  const madeProgress=Math.abs(enemy.x-previousX);
- if(Math.abs(enemy.aiLastRequestedMove||0)>65&&madeProgress<3)enemy.aiStuckTime=(enemy.aiStuckTime||0)+.22;
- else enemy.aiStuckTime=Math.max(0,(enemy.aiStuckTime||0)-.12);
+ if(Math.abs(enemy.aiLastRequestedMove||0)>65&&madeProgress<3)enemy.aiStuckTime=(enemy.aiStuckTime||0)+.12;
+ else enemy.aiStuckTime=Math.max(0,(enemy.aiStuckTime||0)-.08);
  enemy.aiLastDecisionX=enemy.x;
  enemy.aiLastRequestedMove=decision.move||0;
 
@@ -509,11 +509,11 @@ function adaptNexus(dist,dx,incoming){
  recoverNexusMovement(decision,dist);
  if(Math.abs(Number(decision.move)||0)<18){
   const face=Math.sign(dx)||-1,elapsed=session?.elapsed||0;
-  decision.move=dist>Number($('range').value)+35?face*58:dist<105?-face*42:(Math.sin(elapsed*1.15+level())>=0?1:-1)*38;
+  decision.move=dist>Number($('range').value)+35?face*105:dist<105?-face*78:(Math.sin(elapsed*1.15+level())>=0?1:-1)*72;
  }
- decision.move=Math.max(-88,Math.min(88,Number(decision.move)||0));
+ decision.move=Math.max(-165,Math.min(165,Number(decision.move)||0));
  enemy.face=Math.sign(dx)||-1;enemy.vx=(decision.move||0)*nexusMoveMultiplier();enemy.def=!!decision.defend;
- if(decision.jump&&enemy.ground&&enemyCopyJumpCooldown<=0){enemy.vy=decision.jump;enemy.ground=false;enemyCopyJumpCooldown=.9;playSound('jump')}
+ if(decision.jump&&enemy.ground&&enemyCopyJumpCooldown<=0){enemy.vy=decision.jump;enemy.ground=false;enemyCopyJumpCooldown=.68;playSound('jump')}
  setAITactic(decision.id);
  if(decision.melee&&enemy.en>=12&&enemyMeleeCooldown<=0)melee(enemy,player,false);
  if(decision.shoot&&enemy.en>=15&&enemyShotCooldown<=0)shoot(enemy,player,false);
@@ -541,7 +541,7 @@ function levelTitle(value=level()){return ['Nexus básico','Nexus táctico','Nex
 function levelPerk(value=level()){return ['Sin memoria previa: observa tus movimientos y prueba decisiones sencillas.','Recuerda patrones de partidas anteriores y empieza a anticipar algunas acciones.','Combina tus patrones con fintas y cambios de posición propios.','Crea planes sencillos y aprende a abandonar las tácticas que no funcionan.','Combina varias estrategias y usa la experiencia acumulada para elegir mejor.','Adapta sus planes con más variedad, sin aumentar demasiado su velocidad.'][value-1]||'Mejoras de estrategia desbloqueadas.'}
 function nextLevelPerk(value=level()){return value>=6?'Nivel máximo alcanzado: Nexus desbloqueó todas sus mejoras.':'Próxima mejora: '+levelTitle(value+1)+'. '+levelPerk(value+1)}
 function nexusMaxHp(){return MAX_HP}
-function nexusMoveMultiplier(){return Math.min(1.05,.92+Math.max(0,level()-1)*.025)}
+function nexusMoveMultiplier(){return Math.min(1.25,1.05+Math.max(0,level()-1)*.04)}
 function nexusEnergyRegen(){return 5+(level()-1)*.2}
 function nexusProjectileSpeed(){return 500+(level()-1)*8}
 function nexusProjectileDamage(){return Math.min(6,4+Math.floor((level()-1)*.4))}
@@ -848,7 +848,7 @@ capturePlayerInput(dt);
 const dx=(player.x+player.w/2)-(enemy.x+enemy.w/2),dist=Math.abs(dx);
 aiClock-=dt;
 if(aiClock<=0){
- aiClock=.22;
+ aiClock=.12;
  if(!aiMemoryEnabled){
    setAITactic('basic');enemy.face=Math.sign(dx)||-1;enemy.vx=dist>150?enemy.face*78:0;enemy.def=false;
    if(dist<112&&enemyMeleeCooldown<=0&&enemy.en>=12)melee(enemy,player,false);
