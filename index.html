@@ -798,7 +798,7 @@ $('simulateBtn').onclick=runRandomMatchExperiment;
 
 $('startBtn').onclick=()=>{
  if(finished)resetRound();aiMemoryEnabled=true;$('resultOverlay').hidden=true;running=true;paused=false;$('startBtn').disabled=true;$('pauseBtn').disabled=false;$('robotSelect').disabled=true;$('status').textContent='● COMBATE EN CURSO';
- if(memory.experience.rounds===0){showAI('SIN EXPERIENCIA PREVIA','Nexus empieza con un comportamiento básico. No conoce tus hábitos todavía y observará esta partida.','Primera partida de experiencia: esta ronda medirá sus primeras tácticas.');say('Primera partida: Nexus comienza sin conocer tu estilo.');}
+ if(memory.experience.rounds===0){showAI('ESTRATEGIA INICIAL ACTIVA','Nexus ya utiliza reglas generales de combate: calcula distancias, busca acercarse, ataca cuando tiene alcance, esquiva proyectiles y evita obstáculos. También analiza tus movimientos desde esta primera partida.','Conocimiento inicial: tácticas generales activas. Aprendizaje en vivo: registrando desplazamientos, saltos, disparos, golpes y defensa.');say('Nexus inicia con tácticas de combate y aprenderá tu estilo durante esta partida.');}
  else{showAI('MODO ADAPTACIÓN','Nexus usa los hábitos y resultados que guardó en partidas anteriores para ajustar su estrategia desde la segunda partida.','Patrón detectado: '+dominantPattern()+'. Lección guardada: '+memory.experience.lesson);say('Nexus está adaptando su estrategia con la memoria de partidas anteriores.');}
  playSound('start');lastTime=performance.now()
 };
