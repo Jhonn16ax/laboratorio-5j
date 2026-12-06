@@ -67,7 +67,7 @@
   <div class="part"><b>1 · ENTRADA ACTUAL</b><span id="aiInput">Distancia: — · Atlas: quieto · Energía de Nexus: 100/100.</span></div>
   <div class="part"><b>2 · TÁCTICA DE NEXUS</b><span id="aiAction" class="lab-suggestion">ESPERANDO</span></div>
   <div class="part"><b>3 · POR QUÉ</b><span id="aiReason">Inicia una partida para ver qué regla o patrón produce la decisión.</span><span class="intel-detail" id="aiObservation">Nexus analizará movimientos, saltos, golpes y disparos.</span></div>
-  <div class="part"><b>4 · LÍMITE Y QUIÉN DECIDE</b><span id="aiLimit">Nexus no conoce la intención del jugador ni todo lo que ocurre fuera de la arena. El jugador decide cómo actuar y puede cambiar su estrategia.</span></div>
+  <div class="part"><b>4 · LÍMITE Y QUIÉN DECIDE</b><span id="aiLimit">Nexus observa la distancia, movimientos, saltos, disparos, bloqueos, energía, vida y proyectiles cercanos. No conoce tus intenciones, no puede anticipar decisiones que aún no tomas ni recibe información externa a la arena. Nexus calcula su táctica; tú mantienes el control del jugador.</span></div>
  </div>
 </div>
 
@@ -138,8 +138,9 @@
 
 <section class="panel section experiment-panel" id="experimentPanel">
  <h2>EXPERIMENTO · 10 PARTIDAS CONTRA UN JUGADOR ALEATORIO</h2>
- <p class="note">El juego ejecuta dos series de 10 partidas con el mismo conjunto de acciones aleatorias: una con la memoria de Nexus activada y otra sin usar esa memoria. Se cuentan las victorias, empates y derrotas de Nexus. La simulación usa el motor de combate del juego y no modifica tu memoria personal.</p>
+ <p class="note">Se ejecutan 20 partidas simuladas: 10 contra un oponente que realiza acciones aleatorias con la memoria de Nexus activada y otras 10 sin consultar esa memoria. Ambas series usan exactamente las mismas 10 secuencias de acciones para que la comparación sea justa. Se cuentan las victorias, empates y derrotas de Nexus. La prueba usa el motor real del juego y restaura tu memoria personal al terminar.</p>
  <button id="simulateBtn" type="button">Ejecutar experimento de 20 partidas</button>
+ <button id="resetExperimentBtn" class="alt" type="button" disabled>Reiniciar resultados</button>
  <p class="note" id="simulationStatus" role="status" aria-live="polite">Experimento todavía no ejecutado.</p>
  <div id="simulationResults" hidden>
   <div class="sim-grid">
@@ -968,8 +969,8 @@ async function runRandomMatchExperiment(){
   for(let i=0;i<10;i++){ $('simulationStatus').textContent='Memoria sin usar: preparando partida '+(i+1)+'/10…';const winner=await playRandomSimulationMatch(plans[i],false,'Memoria sin usar',i+1);addSimulationOutcome(off,winner)}
   $('memoryOnWins').textContent=on.wins;$('memoryOnDraws').textContent=on.draws;$('memoryOnLosses').textContent=on.losses;
   $('memoryOffWins').textContent=off.wins;$('memoryOffDraws').textContent=off.draws;$('memoryOffLosses').textContent=off.losses;
-  $('simulationConclusion').textContent='Se usaron las mismas 10 secuencias aleatorias de un jugador en ambas series de 10 partidas (semilla '+seed+'). Con memoria activada, Nexus registra la primera serie y usa esos datos para decidir en las siguientes. Sin usar memoria, mantiene su conducta básica. Los resultados corresponden a esta simulación y pueden variar al repetirla.';
-  $('simulationResults').hidden=false;$('simulationStatus').textContent='Experimento terminado: 10 partidas con memoria activada y 10 sin usar memoria.';
+  $('simulationConclusion').textContent='Se usaron las mismas 10 secuencias de un oponente simulado con acciones aleatorias en ambas series (semilla '+seed+'). Con memoria activada, Nexus registra la primera serie y usa esos datos para decidir en las siguientes. Sin usar memoria, mantiene su conducta básica. Los resultados corresponden a esta simulación y pueden variar al repetirla.';
+  $('simulationResults').hidden=false;$('resetExperimentBtn').disabled=false;$('simulationStatus').textContent='Experimento terminado: 10 partidas con memoria activada y 10 sin usar memoria.';
  }catch(error){$('simulationStatus').textContent='El experimento se interrumpió: '+(error?.message||'error inesperado')+'. Tu memoria personal será restaurada.'}
  finally{
   memory=previousMemory;aiMemoryEnabled=previousLearning;soundEnabled=previousSound;
@@ -980,6 +981,15 @@ async function runRandomMatchExperiment(){
  }
 }
 $('simulateBtn').onclick=runRandomMatchExperiment;
+$('resetExperimentBtn').onclick=()=>{
+ if(simulationRunning)return;
+ $('simulationResults').hidden=true;
+ $('simulationStatus').textContent='Resultados reiniciados. Ejecuta el experimento para obtener una nueva comparación.';
+ ['memoryOnWins','memoryOnDraws','memoryOnLosses','memoryOffWins','memoryOffDraws','memoryOffLosses'].forEach(id=>$(id).textContent='0');
+ $('simulationConclusion').textContent='Se utilizarán las mismas 10 secuencias aleatorias en ambas series para comparar los resultados.';
+ $('resetExperimentBtn').disabled=true;
+};
+
 
 $('startBtn').onclick=()=>{
  clearPressedKeys();if(finished)resetRound();aiMemoryEnabled=true;$('resultOverlay').hidden=true;running=true;paused=false;$('startBtn').disabled=true;$('pauseBtn').disabled=false;$('robotSelect').disabled=true;$('status').textContent='● COMBATE EN CURSO';
