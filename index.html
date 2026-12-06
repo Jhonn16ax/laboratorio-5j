@@ -137,8 +137,8 @@
 </section>
 
 <section class="panel section experiment-panel" id="experimentPanel">
- <h2>EXPERIMENTO · 10 PARTIDAS CONTRA UN JUGADOR ALEATORIO</h2>
- <p class="note">Se ejecutan 20 partidas simuladas: 10 contra un oponente que realiza acciones aleatorias con la memoria de Nexus activada y otras 10 sin consultar esa memoria. Ambas series usan exactamente las mismas 10 secuencias de acciones para que la comparación sea justa. Se cuentan las victorias, empates y derrotas de Nexus. La prueba usa el motor real del juego y restaura tu memoria personal al terminar.</p>
+ <h2>EXPERIMENTO · 20 PARTIDAS CONTRA UN OPONENTE SIMULADO</h2>
+ <p class="note">El experimento utiliza un oponente simulado que realiza acciones aleatorias; no es una persona real. Se ejecutan 20 partidas en total: 10 con la memoria de Nexus activada y 10 sin usar su memoria. Ambas series utilizan las mismas 10 secuencias de acciones para comparar los resultados de forma justa. Al finalizar, se registran las victorias, derrotas y empates de Nexus en los contadores y en una tabla partida por partida. La prueba utiliza el motor del juego y restaura tu memoria personal al terminar.</p>
  <button id="simulateBtn" type="button">Ejecutar experimento de 20 partidas</button>
  <button id="resetExperimentBtn" class="alt" type="button" disabled>Reiniciar resultados</button>
  <p class="note" id="simulationStatus" role="status" aria-live="polite">Experimento todavía no ejecutado.</p>
@@ -162,7 +162,7 @@
     <tbody id="matchComparisonBody"></tbody>
    </table>
   </div>
-  <p class="sim-note" id="simulationConclusion">Se utilizará el mismo conjunto de 10 secuencias aleatorias en ambas series para comparar los resultados.</p>
+  <p class="sim-note" id="simulationConclusion">El experimento utiliza un oponente simulado con acciones aleatorias. Se compararán 10 partidas con memoria y 10 sin memoria, usando las mismas 10 secuencias de acciones en ambas series.</p>
  </div>
 </section>
 
@@ -996,7 +996,7 @@ $('resetExperimentBtn').onclick=()=>{
  $('simulationResults').hidden=true;$('matchComparisonWrap').hidden=true;$('matchComparisonBody').innerHTML='';
  $('simulationStatus').textContent='Resultados reiniciados. Ejecuta el experimento para obtener una nueva comparación.';
  ['memoryOnWins','memoryOnDraws','memoryOnLosses','memoryOffWins','memoryOffDraws','memoryOffLosses'].forEach(id=>$(id).textContent='0');
- $('simulationConclusion').textContent='Se utilizarán las mismas 10 secuencias aleatorias en ambas series para comparar los resultados.';
+ $('simulationConclusion').textContent='El experimento utiliza un oponente simulado con acciones aleatorias. Se compararán 10 partidas con memoria y 10 sin memoria, usando las mismas 10 secuencias de acciones en ambas series.';
  $('resetExperimentBtn').disabled=true;
 };
 
