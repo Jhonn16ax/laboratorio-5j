@@ -93,7 +93,7 @@
   </div>
   <div class="memory-log level-box">
    <div class="level-heading"><div class="label">EVOLUCIÓN DE NEXUS</div><b id="levelTitle">Nexus básico · Nivel 1</b></div>
-   <div class="level-xp-row"><span id="levelXp">0 / 70 XP</span><span id="levelNextLabel">Siguiente nivel: 2</span></div>
+   <div class="level-xp-row"><span id="levelXp">0 derrotas de Nexus</span><span id="levelNextLabel">Siguiente: nivel 2 al derrotarlo</span></div>
    <div class="meter level-meter"><i id="levelMeter" style="width:0%"></i></div>
    <p class="note" id="levelPerk">Nivel 1: tácticas básicas de combate, distancia y evasión. El jugador tiene ventaja de daño para derrotar a Nexus.</p>
    <p class="note" id="levelNextPerk">Próxima mejora: Nexus táctico.</p>
@@ -220,10 +220,12 @@ function tacticScore(row){return row&&row.attempts?((row.dealt-row.received)/row
 function bestTacticId(experience){let best='',score=-Infinity;TACTIC_IDS.forEach(id=>{const row=experience.tactics[id];if(row&&row.attempts>=1&&tacticScore(row)>score){score=tacticScore(row);best=id}});return best}
 function worstTacticId(experience){let worst='',score=Infinity;TACTIC_IDS.forEach(id=>{const row=experience.tactics[id];if(row&&row.attempts>=1&&tacticScore(row)<score){score=tacticScore(row);worst=id}});return worst}
 
-const LEVEL_XP=[0,70,165,285,430,600];
-function legacyXpFromMatches(matches){const oldLevel=Math.min(5,1+Math.floor(Math.max(0,matches)/2));return LEVEL_XP[oldLevel-1]||0}
-function emptyMemory(){return {matches:0,xp:0,stats:blankStats(),recentMatches:[],timeline:[],lastReport:null,previousReport:null,experience:blankExperience()}}
-function loadMemory(){try{const raw=localStorage.getItem(STORE_KEY);if(!raw)return emptyMemory();const data=JSON.parse(raw)||{},matches=Math.max(0,Number(data.matches)||0),saved=data.experience||{},storedXp=Number(data.xp);return {matches,xp:Number.isFinite(storedXp)?Math.max(0,storedXp):legacyXpFromMatches(matches),stats:{...blankStats(),...(data.stats||{})},recentMatches:Array.isArray(data.recentMatches)?data.recentMatches.slice(-5):[],timeline:Array.isArray(data.timeline)?data.timeline:[],lastReport:data.lastReport||null,previousReport:data.previousReport||null,experience:{...blankExperience(),...saved,tactics:{...blankExperience().tactics,...(saved.tactics||{})}}}}catch(_){return emptyMemory()}}
+const LEVEL_XP=[0,1,2,3,4,5];
+const LEGACY_LEVEL_XP=[0,70,165,285,430,600];
+function legacyDeathsFromXp(value){const oldXp=Math.max(0,Number(value)||0);let oldLevel=1;for(let i=1;i<LEGACY_LEVEL_XP.length;i++){if(oldXp>=LEGACY_LEVEL_XP[i])oldLevel=i+1;else break}return oldLevel-1}
+function legacyDeathsFromMatches(matches){return Math.min(5,Math.floor(Math.max(0,matches)/2))}
+function emptyMemory(){return {matches:0,nexusDeaths:0,stats:blankStats(),recentMatches:[],timeline:[],lastReport:null,previousReport:null,experience:blankExperience()}}
+function loadMemory(){try{const raw=localStorage.getItem(STORE_KEY);if(!raw)return emptyMemory();const data=JSON.parse(raw)||{},matches=Math.max(0,Number(data.matches)||0),saved=data.experience||{},storedXp=Number(data.xp),savedDeaths=Number(data.nexusDeaths),last=data.lastReport||null;const migratedDeaths=Math.max(legacyDeathsFromXp(Number.isFinite(storedXp)?storedXp:legacyDeathsFromMatches(matches)),last&&Number(last.enemyHp)<=0?1:0);const deaths=Number.isFinite(savedDeaths)?Math.max(0,Math.min(5,savedDeaths)):migratedDeaths;return {matches,nexusDeaths:deaths,stats:{...blankStats(),...(data.stats||{})},recentMatches:Array.isArray(data.recentMatches)?data.recentMatches.slice(-25):[],timeline:Array.isArray(data.timeline)?data.timeline:[],lastReport:last,previousReport:data.previousReport||null,experience:{...blankExperience(),...saved,tactics:{...blankExperience().tactics,...(saved.tactics||{})}}}}catch(_){return emptyMemory()}}
 let memory=loadMemory();
 function saveMemory(){try{localStorage.setItem(STORE_KEY,JSON.stringify(memory));return true}catch(_){return false}}
 function makeSession(){return {...blankStats(),elapsed:0,sampleClock:0,lastInputSignature:'',timeline:[{t:0,type:'state',state:{left:false,right:false,block:false}}],tactics:blankExperience().tactics,currentTactic:''}}
@@ -512,7 +514,7 @@ function totalStats(){const a=memory.stats,b=session||blankStats(),out={};Object
 function ratios(){
  const keys=['left','right','jumps','shots','melee','blocks','actions'];
  const combined=Object.fromEntries(keys.map(key=>[key,0]));
- const profiles=(memory.recentMatches||[]).slice(-5);
+ const profiles=(memory.recentMatches||[]).slice(-20);
  let totalWeight=0;
  profiles.forEach((match,index)=>{
   const weight=.55+.45*((index+1)/Math.max(1,profiles.length));
@@ -524,7 +526,7 @@ function ratios(){
  const n=Math.max(1,combined.actions);
  return {left:combined.left/n,right:combined.right/n,jump:combined.jumps/n,shot:combined.shots/n,melee:combined.melee/n,block:combined.blocks/n};
 }
-function level(){const xp=Math.max(0,Number(memory.xp)||0);let current=1;for(let i=1;i<LEVEL_XP.length;i++){if(xp>=LEVEL_XP[i])current=i+1;else break}return current}
+function level(){return 1+Math.max(0,Math.min(5,Number(memory.nexusDeaths)||0))}
 function levelTitle(value=level()){return ['Nexus básico','Nexus táctico','Nexus blindado','Nexus veloz','Nexus avanzado','Nexus élite'][value-1]||'Nexus élite'}
 function levelPerk(value=level()){return ['Sin memoria previa: observa tus movimientos y prueba decisiones sencillas.','Recuerda patrones de partidas anteriores y empieza a anticipar algunas acciones.','Combina tus patrones con fintas y cambios de posición propios.','Crea planes sencillos y aprende a abandonar las tácticas que no funcionan.','Combina varias estrategias y usa la experiencia acumulada para elegir mejor.','Adapta sus planes con más variedad, sin aumentar demasiado su velocidad.'][value-1]||'Mejoras de estrategia desbloqueadas.'}
 function nextLevelPerk(value=level()){return value>=6?'Nivel máximo alcanzado: Nexus desbloqueó todas sus mejoras.':'Próxima mejora: '+levelTitle(value+1)+'. '+levelPerk(value+1)}
@@ -537,8 +539,7 @@ function nexusShotCooldown(){return Math.max(1.8,2.3-(level()-1)*.08)}
 function nexusMeleeDamage(){return Math.min(9,6+Math.floor((level()-1)*.6))}
 function playerProjectileDamage(){return player.shotDamage+Math.max(0,level()-1)}
 function playerMeleePower(){return player.meleeDamage+Math.max(0,level()-1)}
-function matchXpReward(report){return 35+Math.min(30,Math.round((report.damageDealt||0)*.18))+Math.min(10,Math.round((report.duration||0)*.1))+(report.winner==='Nexus'?15:8)}
-function renderLevelProgress(){const current=level(),xp=Math.max(0,Number(memory.xp)||0),start=LEVEL_XP[current-1],next=LEVEL_XP[current]??null,earned=xp-start,required=next===null?0:next-start,percent=next===null?100:Math.max(0,Math.min(100,earned/required*100));$('levelTitle').textContent=levelTitle(current)+' · Nivel '+current;$('levelXp').textContent=next===null?xp+' XP · MÁXIMO':earned+' / '+required+' XP';$('levelNextLabel').textContent=next===null?'Nivel máximo':'Siguiente: '+(current+1);$('levelMeter').style.width=percent+'%';$('levelPerk').textContent='Desbloqueado: '+levelPerk(current);$('levelNextPerk').textContent=nextLevelPerk(current)}
+function renderLevelProgress(){const current=level(),deaths=Math.max(0,Number(memory.nexusDeaths)||0),complete=current>=6;$('levelTitle').textContent=levelTitle(current)+' · Nivel '+current;$('levelXp').textContent=deaths+' derrotas de Nexus';$('levelNextLabel').textContent=complete?'Nivel máximo':'Siguiente: nivel '+(current+1)+' al derrotarlo';$('levelMeter').style.width=complete?'100%':'0%';$('levelPerk').textContent='Desbloqueado: '+levelPerk(current);$('levelNextPerk').textContent=nextLevelPerk(current)}
 function dominantPattern(){const r=ratios();if(!hasLearnedPattern()&&(session?.actions||0)<6)return 'Reuniendo datos de tus movimientos';const patterns=[['Saltas con frecuencia',r.jump],['Disparas con frecuencia',r.shot],['Prefieres el combate cercano',r.melee],['Te mueves más hacia la izquierda',r.left],['Te mueves más hacia la derecha',r.right]];patterns.sort((a,b)=>b[1]-a[1]);return patterns[0][1]>.2?patterns[0][0]:'Tu estilo todavía es variado'}
 
 function currentPlayerActionLabel(){
@@ -791,20 +792,25 @@ function melee(from,to,isPlayer){
 
 function showResults(report){
  $('resultTitle').textContent=report.winner===report.robot?'¡VICTORIA DE '+report.robot+'!':report.winner==='Nexus'?'NEXUS GANÓ':'EMPATE';
- $('resultLead').textContent='Ronda '+report.match+' · Robot elegido: '+report.robot+'. Nexus ganó '+report.xpEarned+' XP y está en el nivel '+report.levelAfter+'.';
+ $('resultLead').textContent=report.nexusDefeated?'Ronda '+report.match+' · ¡Nexus fue derrotado y subió al nivel '+report.levelAfter+'!':report.winner==='Nexus'?'Ronda '+report.match+' · Nexus ganó y conserva el nivel '+report.levelAfter+'.':report.winner==='Empate'?'Ronda '+report.match+' · Empate: Nexus conserva el nivel '+report.levelAfter+'.':'Ronda '+report.match+' · Ganaste por vida restante, pero Nexus no murió y conserva el nivel '+report.levelAfter+'.';
  const cards=[['Tu vida restante',Math.round(report.playerHp)],['Vida de Nexus',Math.round(report.enemyHp)+' / '+report.enemyMaxHp],['Daño causado',Math.round(report.damageDealt)],['Disparos',report.shots],['Saltos',report.jumps],['Golpes',report.melee],['Defensas',report.blocks],['Duración',Math.round(report.duration)+' s']];
  $('resultStats').innerHTML=cards.map(([label,value])=>'<div class="result-stat"><b>'+value+'</b><span>'+label+'</span></div>').join('');
  const previous=memory.previousReport;
- $('resultCompare').textContent=report.levelAfter>report.levelBefore?'¡NEXUS SUBIÓ AL NIVEL '+report.levelAfter+'! Desbloqueó: '+levelPerk(report.levelAfter):'Nexus ganó '+report.xpEarned+' XP. '+(report.levelAfter>=6?'Ya alcanzó el nivel máximo.':'Le faltan '+Math.max(0,LEVEL_XP[report.levelAfter]-memory.xp)+' XP para el siguiente nivel.')+' '+(previous?'Comparación: daño anterior '+Math.round(previous.damageDealt)+'; daño actual '+Math.round(report.damageDealt)+'.':'Sigue jugando para que Nexus evolucione y puedas comparar sus resultados.');
+ const levelNote=report.levelGained?'Cada vez que derrotas a Nexus, sube exactamente un nivel. Conserva los patrones y las tácticas que aprendió en las etapas anteriores. Mejora desbloqueada: '+levelPerk(report.levelAfter):report.nexusDefeated?'Nexus fue derrotado, pero ya alcanzó el nivel máximo y conserva su memoria.':report.winner==='Nexus'?'Nexus ganó esta ronda, así que no sube de nivel. Aun así, guarda lo que observó y lo que aprendió de sus tácticas.':'La ronda terminó sin destruir a Nexus. Conserva el nivel '+report.levelAfter+' y sigue aprendiendo.';
+ const comparison=previous?' Comparación: daño a Nexus antes '+Math.round(previous.damageDealt)+'; ahora '+Math.round(report.damageDealt)+'.':'';
+ $('resultCompare').textContent=levelNote+comparison;
  $('resultOverlay').hidden=false;
 }
+
 function finishRound(){
  if(finished)return;clearPressedKeys();finished=true;running=false;paused=false;
  const winner=player.hp>enemy.hp?player.label:enemy.hp>player.hp?'Nexus':'Empate';
- const levelBefore=level(),maxHpBefore=nexusMaxHp();
- const report={match:memory.matches+1,winner,robot:player.label,playerHp:player.hp,enemyHp:enemy.hp,enemyMaxHp:maxHpBefore,damageDealt:Math.max(0,maxHpBefore-enemy.hp),damageReceived:Math.max(0,player.maxHp-player.hp),duration:Math.max(0,90-Math.max(0,roundTime)),shots:session.shots||0,jumps:session.jumps||0,melee:session.melee||0,blocks:session.blocks||0,actions:session.actions||0};
+ const levelBefore=level(),maxHpBefore=nexusMaxHp(),nexusDefeated=enemy.hp<=0;
+ const report={match:memory.matches+1,winner,robot:player.label,nexusDefeated,playerHp:player.hp,enemyHp:enemy.hp,enemyMaxHp:maxHpBefore,damageDealt:Math.max(0,maxHpBefore-enemy.hp),damageReceived:Math.max(0,player.maxHp-player.hp),duration:Math.max(0,90-Math.max(0,roundTime)),shots:session.shots||0,jumps:session.jumps||0,melee:session.melee||0,blocks:session.blocks||0,actions:session.actions||0};
  memory.previousReport=memory.lastReport||null;memory.lastReport=report;memory.matches++;
- const xpEarned=simulationRunning?0:matchXpReward(report);if(!simulationRunning)memory.xp=(Number(memory.xp)||0)+xpEarned;report.xpEarned=xpEarned;report.levelBefore=levelBefore;report.levelAfter=level();
+ const levelGained=!simulationRunning&&nexusDefeated&&levelBefore<6;
+ if(levelGained)memory.nexusDeaths=Math.min(5,(Number(memory.nexusDeaths)||0)+1);
+ report.levelBefore=levelBefore;report.levelAfter=level();report.levelGained=levelGained;report.nexusDeaths=memory.nexusDeaths||0;
  Object.keys(blankStats()).forEach(k=>memory.stats[k]=(memory.stats[k]||0)+(session[k]||0));
  TACTIC_IDS.forEach(id=>{const old=memory.experience.tactics[id]||{attempts:0,dealt:0,received:0},now=session.tactics[id]||{attempts:0,dealt:0,received:0};memory.experience.tactics[id]={attempts:old.attempts+now.attempts,dealt:old.dealt+now.dealt,received:old.received+now.received}});
  memory.experience.rounds=(memory.experience.rounds||0)+1;
@@ -812,13 +818,15 @@ function finishRound(){
  const latestTimeline=(session.timeline||[]).concat([{t:Number((session.elapsed+.01).toFixed(2)),type:'state',state:{left:false,right:false,block:false}}]);
  const hasUsefulInput=latestTimeline.some(event=>event.type==='tap'||(event.type==='state'&&event.state&&(event.state.left||event.state.right||event.state.block)));
  if(hasUsefulInput)memory.timeline=latestTimeline.slice(-900);
- memory.recentMatches=Array.isArray(memory.recentMatches)?memory.recentMatches:[];memory.recentMatches.push({match:report.match,winner:report.winner,damageDealt:report.damageDealt,damageReceived:report.damageReceived,stats:{...blankStats(),...Object.fromEntries(Object.keys(blankStats()).map(key=>[key,Number(session[key])||0]))}});memory.recentMatches=memory.recentMatches.slice(-5);
+ memory.recentMatches=Array.isArray(memory.recentMatches)?memory.recentMatches:[];memory.recentMatches.push({match:report.match,winner:report.winner,damageDealt:report.damageDealt,damageReceived:report.damageReceived,stats:{...blankStats(),...Object.fromEntries(Object.keys(blankStats()).map(key=>[key,Number(session[key])||0]))}});memory.recentMatches=memory.recentMatches.slice(-25);
  const stored=saveMemory();session=makeSession();
  $('pauseBtn').disabled=true;$('robotSelect').disabled=simulationRunning;$('startBtn').disabled=simulationRunning;$('startBtn').textContent='Siguiente partida';$('status').textContent='● RONDA TERMINADA';
- if(winner===player.label){say('¡Victoria de '+player.label+'! Nexus guardó tus movimientos.');playSound('win')}
- else if(winner==='Nexus'){say('Nexus ganó. Ha guardado lo que observó.');playSound('lose')}
- else{say('Empate. Nexus guardó los patrones observados.');playSound('win')}
- showAI(report.levelAfter>report.levelBefore?'¡NEXUS SUBIÓ AL NIVEL '+report.levelAfter+'!':'SECUENCIA GUARDADA','Nexus guardó tus movimientos y actualizará su estrategia en la próxima ronda.','+'+report.xpEarned+' XP · Nivel '+report.levelAfter+'. '+(report.levelAfter>report.levelBefore?'Mejora desbloqueada: '+levelPerk(report.levelAfter)+'. ':'')+'Acciones guardadas: '+memory.timeline.length+'. Partidas completadas: '+memory.matches+'.'+(stored?' Memoria guardada en este navegador.':' No se pudo guardar la memoria del navegador.'));
+ if(winner===player.label){say(nexusDefeated?'¡Derrotaste a Nexus! Ha guardado tus movimientos y sube al siguiente nivel.':'¡Ganaste por vida restante! Nexus no murió y conserva su nivel.');playSound('win')}
+ else if(winner==='Nexus'){say('Nexus ganó. Ha guardado lo que observó, pero no sube de nivel.');playSound('lose')}
+ else{say('Empate. Nexus guardó los patrones observados, pero no sube de nivel.');playSound('win')}
+ const levelMessage=levelGained?'NEXUS DERROTADO · SUBE AL NIVEL '+report.levelAfter:(nexusDefeated?'NEXUS DERROTADO · NIVEL MÁXIMO':'SECUENCIA GUARDADA');
+ const memoryMessage='Derrotas de Nexus: '+report.nexusDeaths+'. Nivel actual: '+report.levelAfter+'. La memoria de movimientos, hábitos y resultados de tácticas se conserva entre niveles. '+(levelGained?'Nueva etapa: '+levelPerk(report.levelAfter)+'. ':'')+'Acciones guardadas: '+memory.timeline.length+'. Partidas completadas: '+memory.matches+'.'+(stored?' Memoria guardada en este navegador.':' No se pudo guardar la memoria del navegador.');
+ showAI(levelMessage,'Nexus conserva lo aprendido de sus niveles anteriores y utiliza esa experiencia en la siguiente ronda.',memoryMessage);
  refreshLearning();updateHUD();renderMatchHistory();if(!simulationRunning)showResults(report);else $('resultOverlay').hidden=true;
 }
 function handlePlayer(){player.vx=0;const boost=player.specialTimer>0?(Number(player.abilitySpeed)||1):1;if(keys.a||keys.ArrowLeft){player.vx=-player.speed*boost;player.face=-1}if(keys.d||keys.ArrowRight){player.vx=player.speed*boost;player.face=1}player.def=!!keys.k;if(player.def&&!keys._def){record('blocks');keys._def=true}if(!player.def)keys._def=false;if(keys.j&&!keys._j){melee(player,enemy,true);keys._j=true}if(!keys.j)keys._j=false;if((keys.l||keys.space)&&!keys._l){shoot(player,enemy,true);keys._l=true}if(!keys.l&&!keys.space)keys._l=false}
@@ -923,7 +931,7 @@ $('invalidMoveTest').onclick=()=>{
 };
 runSavedDecisionTests();
 
-function createBlankMemory(){return {matches:0,xp:0,stats:blankStats(),recentMatches:[],timeline:[],lastReport:null,previousReport:null,experience:blankExperience()}}
+function createBlankMemory(){return {matches:0,nexusDeaths:0,stats:blankStats(),recentMatches:[],timeline:[],lastReport:null,previousReport:null,experience:blankExperience()}}
 function createRandomPlans(seed){
  let state=seed>>>0;if(!state)state=0x6d2b79f5;
  const random=()=>{state^=state<<13;state^=state>>>17;state^=state<<5;return (state>>>0)/4294967296};
@@ -990,7 +998,7 @@ $('soundBtn').onclick=()=>{soundEnabled=!soundEnabled;try{localStorage.setItem('
 $('resultNextBtn').onclick=()=>{$('resultOverlay').hidden=true;$('startBtn').click()};
 $('resultCloseBtn').onclick=()=>{$('resultOverlay').hidden=true};
 $('range').oninput=()=>{$('rangeValue').textContent=$('range').value+' px';if(running)showAI('RECALCULANDO','Cambiaste el rango de ataque. Nexus usará la nueva condición.','Nuevo rango: '+$('range').value+' px.')};
-$('clearMemoryBtn').onclick=()=>{if(!confirm('¿Borrar toda la memoria de movimientos aprendida por Nexus en este navegador?'))return;memory={matches:0,xp:0,stats:blankStats(),recentMatches:[],timeline:[],lastReport:null,previousReport:null,experience:blankExperience()};saveMemory();replayIndex=0;replayHeld={left:false,right:false,block:false};refreshLearning();showAI('MEMORIA REINICIADA','Nexus olvidó los patrones guardados.','Empezará a reconocer tu estilo desde cero.');say('Memoria aprendida borrada. La ronda actual no se modificó.')};
+$('clearMemoryBtn').onclick=()=>{if(!confirm('¿Borrar toda la memoria de movimientos aprendida por Nexus en este navegador?'))return;memory={matches:0,nexusDeaths:0,stats:blankStats(),recentMatches:[],timeline:[],lastReport:null,previousReport:null,experience:blankExperience()};saveMemory();replayIndex=0;replayHeld={left:false,right:false,block:false};refreshLearning();showAI('MEMORIA REINICIADA','Nexus olvidó los patrones guardados.','Empezará a reconocer tu estilo desde cero.');say('Memoria aprendida borrada. La ronda actual no se modificó.')};
 
 updateSoundButton();renderMemoryTimeline();renderMatchHistory();updateCombatInput();
 
