@@ -38,6 +38,7 @@
 .result-stat span{font-size:10px;color:#9db1ca}
 #resultCompare{font-size:12px;color:#c4d5e8;line-height:1.55;margin:13px 0}
 .result-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}
+.combat-intel{padding:14px;border-top:1px solid var(--line);background:#0d192a}.combat-intel h2{margin:0 0 10px;color:var(--cyan);font-size:12px;letter-spacing:1.2px}.combat-intel .fourparts{margin:0}.combat-intel .part{min-height:118px}.combat-intel .part span{display:block}.combat-intel .lab-suggestion{font-size:19px!important;font-weight:950}.intel-detail{display:block;margin-top:7px;color:#9db1ca;font-size:11px;line-height:1.4}.experiment-panel{margin-top:16px}.experiment-panel h2{margin:0 0 8px;color:var(--cyan);font-size:13px;letter-spacing:1px}.experiment-panel .note{margin:7px 0 11px}.experiment-panel button{margin:3px 0 8px}.sim-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.sim-card{background:#091421;border:1px solid #24415a;border-radius:10px;padding:12px}.sim-card h3{margin:0 0 9px;color:var(--cyan);font-size:12px;letter-spacing:.7px}.sim-counts{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.sim-count{background:#14263b;border-radius:8px;padding:8px;text-align:center}.sim-count strong{display:block;color:#fff;font-size:21px}.sim-count span{font-size:10px;color:#a9bdd3}.sim-note{font-size:11px;color:#a9bdd3;line-height:1.5;margin-top:10px}
 @media(max-width:820px){.result-grid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:470px){.result-grid{grid-template-columns:1fr 1fr}.robot-picker{width:100%;justify-content:space-between}}
 </style>
@@ -56,19 +57,26 @@
  <div class="keys"><span class="key">A / D · MOVER</span><span class="key">W · SALTAR Y SUBIR GRADAS</span><span class="key">J · GOLPE</span><span class="key">L / ESPACIO · DISPARAR</span><span class="key">K · DEFENDER</span></div>
  <div class="msg" id="message" aria-live="polite">Pulsa «Iniciar partida» para comenzar.</div>
  
+
+<div class="combat-intel">
+ <h2>DECISIÓN DE NEXUS · EN COMBATE</h2>
+ <div class="fourparts">
+  <div class="part"><b>1 · ENTRADA ACTUAL</b><span id="aiInput">Distancia: — · Atlas: quieto · Energía de Nexus: 100/100.</span></div>
+  <div class="part"><b>2 · TÁCTICA DE NEXUS</b><span id="aiAction" class="lab-suggestion">ESPERANDO</span></div>
+  <div class="part"><b>3 · POR QUÉ</b><span id="aiReason">Inicia una partida para ver qué regla o patrón produce la decisión.</span><span class="intel-detail" id="aiObservation">Nexus analizará movimientos, saltos, golpes y disparos.</span></div>
+  <div class="part"><b>4 · LÍMITE Y QUIÉN DECIDE</b><span id="aiLimit">Nexus no conoce la intención del jugador ni todo lo que ocurre fuera de la arena. El jugador decide cómo actuar y puede cambiar su estrategia.</span></div>
+ </div>
+</div>
+
 <div class="actions">
   <label class="robot-picker" for="robotSelect">Elegir robot
    <select id="robotSelect"><option value="atlas">Atlas · Equilibrado</option><option value="volt">Volt · Rápido</option><option value="titan">Titan · Resistente</option></select>
   </label>
-  <button id="startBtn">Iniciar partida</button><button id="pauseBtn" class="alt" disabled>Pausar</button><button id="resetBtn" class="alt">Reiniciar ronda</button><button id="soundBtn" class="alt sound-toggle" type="button">🔊 Sonido activado</button>
+  <button id="startBtn">Iniciar partida</button><button id="pauseBtn" class="alt" disabled>Pausar</button><button id="resetBtn" class="alt">Reiniciar partida</button><button id="soundBtn" class="alt sound-toggle" type="button">🔊 Sonido activado</button>
  </div>
 </section>
 <aside class="side">
- <section class="panel section">
-  <h2>ANÁLISIS DE NEXUS · IA</h2>
-  <div class="decision"><div class="label">ACCIÓN ACTUAL</div><div class="big" id="aiAction">ESPERANDO</div><p id="aiReason">Inicia una partida para que Nexus observe cómo juegas.</p><hr style="border-color:#203650"><div class="label">¿QUÉ OBSERVÓ?</div><p id="aiObservation">Analizará tus movimientos, saltos, golpes y disparos.</p></div>
-  <p class="note"><b>Límite:</b> Nexus aprende patrones de esta cuenta en este navegador. Usa reglas y estadísticas; no lee tu mente ni garantiza que siempre gane.</p>
- </section>
+ 
  <section class="panel section">
   <h2>MEMORIA Y APRENDIZAJE</h2>
   <div class="learn-grid">
@@ -82,6 +90,8 @@
   <div class="note">Disparos <span id="shotPct">0%</span><div class="meter"><i id="shotMeter"></i></div></div>
   <div class="note">Golpes cercanos <span id="meleePct">0%</span><div class="meter"><i id="meleeMeter"></i></div></div>
   <p class="note">La memoria se guarda solo en este navegador mediante almacenamiento local.</p>
+  <div class="memory-log"><div class="label">LO QUE NEXUS RECUERDA</div><p class="note" id="longRangeMemory">Aún no hay disparos registrados para calcular una tendencia de larga distancia.</p></div>
+  <div class="memory-log"><div class="label">¿CÓMO APRENDE NEXUS?</div><p class="note">Durante cada partida registra los cambios de movimiento y acciones como saltar, disparar y golpear. Al terminar guarda la secuencia y los resultados de sus tácticas. En la segunda partida reproduce la secuencia anterior; desde la tercera combina los hábitos detectados con el daño que causó y recibió para cambiar de estrategia.</p></div>
 
   <div class="memory-log"><div class="label">APRENDIZAJE POR EXPERIENCIA</div><p class="note">Rondas de experiencia analizadas: <b id="experienceRounds">0</b>. Nexus compara el daño que causa y recibe al usar cada táctica para decidir qué repetir y qué cambiar.</p>
    <p class="note"><b>Lo que le funcionó:</b> <span id="experienceWorked">Todavía necesita combatir para descubrirlo.</span></p>
@@ -101,38 +111,28 @@
 </aside>
 </main>
 
-<section class="panel lab-panel" aria-labelledby="labTitle">
- <h2 id="labTitle">LABORATORIO 5 · PANEL DE PRUEBAS</h2>
- <p class="lab-intro">Este panel sirve para documentar cómo decide el oponente de juego. La prueba controlada usa una entrada fija y la misma regla de Nexus; así puedes cambiar una sola condición, rechazar una jugada inválida y repetir un caso guardado. Las pruebas son independientes del combate en vivo.</p>
- <div class="fourparts">
-  <div class="part"><b>1 · ENTRADA</b><span id="labInput">Distancia: 200 px · Atlas: quieto · Energía de Nexus: 70/100.</span></div>
-  <div class="part"><b>2 · SUGERENCIA</b><span id="labSuggestion" class="lab-suggestion">Todavía sin ejecutar.</span></div>
-  <div class="part"><b>3 · POR QUÉ</b><span id="labWhy">Ejecuta la prueba válida para ver qué regla produjo la sugerencia.</span></div>
-  <div class="part"><b>4 · LÍMITE Y QUIÉN DECIDE</b><span id="labLimit">Nexus solo observa los datos incluidos en esta prueba; no conoce la intención del jugador. La persona que juega decide cómo actuar y puede ignorar la sugerencia.</span></div>
- </div>
- <div class="row" style="align-items:center"><b>Condición de la IA: rango de ataque</b><span class="cyan" id="labCurrentRange">230 px</span></div>
- <p class="lab-intro">La entrada fija de la prueba 1 es: distancia 200 px, Atlas quieto y energía de Nexus 70/100. El valor inicial de la regla es 230 px.</p>
- <div class="lab-controls">
-  <button id="labStep1Btn">Paso 1 · Ejecutar entrada válida</button>
-  <button id="labStep2Btn" class="alt">Paso 2 · Cambiar solo el rango a 180 px</button>
-  <button id="labRestoreBtn" class="alt">Restaurar rango a 230 px</button>
- </div>
- <div class="lab-controls">
-  <button id="labInvalidBtn" class="warn">Paso 3 · Probar jugada inválida</button>
-  <button id="labRepeatBtn" class="alt">Repetir prueba guardada</button>
-  <button id="labSaveBtn" class="alt">Guardar 3 pruebas para Proyecto 3</button>
- </div>
- <div class="lab-result">
-  <div class="lab-cell"><div class="label">COMPARACIÓN PASO 2</div><p id="labComparison">Primero ejecuta el paso 1. Después cambia únicamente el rango y compara la sugerencia.</p></div>
-  <div class="lab-cell"><div class="label">PASO 3 · ENTRADA INVÁLIDA</div><p id="labInvalidResult">Todavía no se ha probado una jugada inválida. La prueba intentará atacar con menos de 18 puntos de energía.</p></div>
-  <div class="lab-cell"><div class="label">PASO 3 · PRUEBA GUARDADA REPETIDA</div><p id="labRepeatResult">Ejecuta la repetición después de cambiar el rango para comparar la sugerencia esperada y la obtenida.</p></div>
- </div>
- <div class="lab-status" id="labStatus" aria-live="polite">Listo para ejecutar las pruebas.</div>
- 
 
- <p class="lab-intro" style="margin-top:12px"><b>Pruebas:</b> los pasos 1, 2 y 3 permiten comprobar una entrada válida, el cambio de una condición y el rechazo de una jugada inválida.</p>
+<section class="panel section experiment-panel" id="experimentPanel">
+ <h2>EXPERIMENTO · 10 PARTIDAS CONTRA UN JUGADOR ALEATORIO</h2>
+ <p class="note">El juego ejecuta dos series de 10 partidas con el mismo conjunto de acciones aleatorias: una con la memoria de Nexus activada y otra sin usar esa memoria. Se cuentan las victorias, empates y derrotas de Nexus. La simulación usa el motor de combate del juego y no modifica tu memoria personal.</p>
+ <button id="simulateBtn" type="button">Ejecutar experimento de 20 partidas</button>
+ <p class="note" id="simulationStatus" role="status" aria-live="polite">Experimento todavía no ejecutado.</p>
+ <div id="simulationResults" hidden>
+  <div class="sim-grid">
+   <div class="sim-card"><h3>MEMORIA ACTIVADA · 10 PARTIDAS</h3><div class="sim-counts">
+    <div class="sim-count"><strong id="memoryOnWins">0</strong><span>Victorias</span></div>
+    <div class="sim-count"><strong id="memoryOnDraws">0</strong><span>Empates</span></div>
+    <div class="sim-count"><strong id="memoryOnLosses">0</strong><span>Derrotas</span></div>
+   </div></div>
+   <div class="sim-card"><h3>MEMORIA SIN USAR · 10 PARTIDAS</h3><div class="sim-counts">
+    <div class="sim-count"><strong id="memoryOffWins">0</strong><span>Victorias</span></div>
+    <div class="sim-count"><strong id="memoryOffDraws">0</strong><span>Empates</span></div>
+    <div class="sim-count"><strong id="memoryOffLosses">0</strong><span>Derrotas</span></div>
+   </div></div>
+  </div>
+  <p class="sim-note" id="simulationConclusion">Se utilizará el mismo conjunto de 10 secuencias aleatorias en ambas series para comparar los resultados.</p>
+ </div>
 </section>
-
 
 <div class="result-overlay" id="resultOverlay" hidden>
  <section class="result-card" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
@@ -179,9 +179,10 @@ const CRATE_START=[
 ];
 let crates=CRATE_START.map(q=>({...q})),arenaClock=0;
 let running=false,paused=false,finished=false,lastTime=0,aiClock=0,roundTime=90,projectiles=[],particles=[],session=null,shotCooldown=0,playerMeleeCooldown=0,enemyShotCooldown=0,enemyMeleeCooldown=0,enemyCopyJumpCooldown=0;
+let aiMemoryEnabled=true,simulationRunning=false;
 const player={...ROBOT_CONFIGS[selectedRobotKey],x:145,y:FLOOR-78,w:58,h:78,hp:ROBOT_CONFIGS[selectedRobotKey].maxHp,en:100,vx:0,vy:0,face:1,ground:true,platformId:null,springLock:0,hazardClock:0,def:false,flash:0,attack:0};
 const enemy={x:990,y:FLOOR-78,w:62,h:78,hp:MAX_HP,en:100,vx:0,vy:0,face:-1,ground:true,platformId:null,springLock:0,hazardClock:0,def:false,flash:0,attack:0};
-const blankStats=()=>({left:0,right:0,jumps:0,shots:0,melee:0,blocks:0,actions:0});
+const blankStats=()=>({left:0,right:0,jumps:0,shots:0,longRangeShots:0,melee:0,blocks:0,actions:0});
 const TACTIC_IDS=['basic','copy','dodge','counter','predict','reposition','approach','defend'];
 function blankExperience(){const tactics={};TACTIC_IDS.forEach(id=>tactics[id]={attempts:0,dealt:0,received:0});return {rounds:0,tactics,lastWorked:'',lastFailed:'',lesson:'Jugará una partida y medirá el resultado de sus tácticas.'}}
 function tacticLabel(id){return ({basic:'estrategia básica',copy:'copiar movimientos',dodge:'esquivar',counter:'contraatacar',predict:'anticipar saltos',reposition:'cambiar de posición',approach:'acercarse',defend:'defenderse'})[id]||id}
@@ -233,7 +234,13 @@ function ratios(){const s=memory.stats,n=Math.max(1,s.actions);return {left:s.le
 function level(){return Math.min(5,1+Math.floor(memory.matches/2))}
 function dominantPattern(){const r=ratios();if(!hasLearnedPattern()&&(session?.actions||0)<8)return 'Reuniendo datos de tus movimientos';const patterns=[['Saltas con frecuencia',r.jump],['Disparas con frecuencia',r.shot],['Prefieres el combate cercano',r.melee],['Te mueves más hacia la izquierda',r.left],['Te mueves más hacia la derecha',r.right]];patterns.sort((a,b)=>b[1]-a[1]);return patterns[0][1]>.28?patterns[0][0]:'Tu estilo todavía es variado'}
 
-function showAI(action,reason,observation){$('aiAction').textContent=action;$('aiReason').textContent=reason;$('aiObservation').textContent=observation}
+function currentPlayerActionLabel(){
+ const actions=[];
+ if(keys.j)actions.push('golpeando');if(keys.l||keys.space)actions.push('disparando');if(keys.w||keys.ArrowUp)actions.push('saltando');if(keys.k)actions.push('defendiéndose');if(keys.a||keys.ArrowLeft)actions.push('moviéndose a la izquierda');if(keys.d||keys.ArrowRight)actions.push('moviéndose a la derecha');
+ return actions.length?actions.join(', '):'quieto';
+}
+function updateCombatInput(){const distance=Math.round(Math.abs((player.x+player.w/2)-(enemy.x+enemy.w/2)));const node=$('aiInput');if(node)node.textContent='Distancia: '+distance+' px · Atlas: '+currentPlayerActionLabel()+' · Energía de Nexus: '+Math.floor(enemy.en)+'/100.'}
+function showAI(action,reason,observation){$('aiAction').textContent=action;$('aiReason').textContent=reason;$('aiObservation').textContent=observation;updateCombatInput()}
 function timelineLabel(event){
  if(event.type==='tap')return event.action==='jump'?'Saltó':event.action==='shoot'?'Disparó':'Golpeó';
  const s=event.state||{},parts=[];
@@ -257,7 +264,7 @@ function renderMatchHistory(){
  const older=reports[0],newer=reports[1],delta=Math.round((newer.damageDealt||0)-(older.damageDealt||0));
  $('matchComparison').textContent='Ronda '+older.match+': '+older.winner+'. Ronda '+newer.match+': '+newer.winner+'. El daño a Nexus '+(delta>0?'aumentó en '+delta:delta<0?'disminuyó en '+Math.abs(delta):'se mantuvo igual')+' puntos.';
 }
-function refreshLearning(){const r=ratios(),s=totalStats();$('skillLevel').textContent='Nivel '+level();$('matchCount').textContent=memory.matches;$('movePct').textContent=Math.round((r.left+r.right)*100)+'%';$('jumpPct').textContent=Math.round(r.jump*100)+'%';$('shotPct').textContent=Math.round(r.shot*100)+'%';$('meleePct').textContent=Math.round(r.melee*100)+'%';$('moveMeter').style.width=Math.min(100,(r.left+r.right)*100)+'%';$('jumpMeter').style.width=Math.min(100,r.jump*100)+'%';$('shotMeter').style.width=Math.min(100,r.shot*100)+'%';$('meleeMeter').style.width=Math.min(100,r.melee*100)+'%';$('learnSummary').textContent=dominantPattern()+'. La secuencia guardada se reproducirá en la siguiente partida.';renderMemoryTimeline();renderMatchHistory();renderExperience();return s}
+function refreshLearning(){const r=ratios(),s=totalStats();const shots=s.shots||0,longShots=s.longRangeShots||0;$('longRangeMemory').textContent=shots?('Nexus recuerda que '+longShots+' de '+shots+' disparos ('+Math.round(longShots/shots*100)+'%) fueron a más de 250 px de distancia.'): 'Aún no hay disparos suficientes para reconocer ataques de larga distancia.';$('skillLevel').textContent='Nivel '+level();$('matchCount').textContent=memory.matches;$('movePct').textContent=Math.round((r.left+r.right)*100)+'%';$('jumpPct').textContent=Math.round(r.jump*100)+'%';$('shotPct').textContent=Math.round(r.shot*100)+'%';$('meleePct').textContent=Math.round(r.melee*100)+'%';$('moveMeter').style.width=Math.min(100,(r.left+r.right)*100)+'%';$('jumpMeter').style.width=Math.min(100,r.jump*100)+'%';$('shotMeter').style.width=Math.min(100,r.shot*100)+'%';$('meleeMeter').style.width=Math.min(100,r.melee*100)+'%';$('learnSummary').textContent=dominantPattern()+'. La secuencia guardada se reproducirá en la siguiente partida.';renderMemoryTimeline();renderMatchHistory();renderExperience();return s}
 function updateHUD(){[['pHp',player.hp,player.maxHp],['pEn',player.en,100],['eHp',enemy.hp,MAX_HP],['eEn',enemy.en,100]].forEach(([id,v,max])=>$(id).style.width=Math.max(0,v/max*100)+'%');$('pHpText').textContent=Math.ceil(player.hp)+' / '+player.maxHp;$('pEnText').textContent=Math.ceil(player.en)+' / 100';$('eHpText').textContent=Math.ceil(enemy.hp)+' / '+MAX_HP;$('eEnText').textContent=Math.ceil(enemy.en)+' / 100'}
 function say(text){$('message').textContent=text}
 function applyRobotSelection(key){
@@ -285,7 +292,7 @@ function playSound(kind){
  }catch(_){}
 }
 function updateSoundButton(){$('soundBtn').textContent=soundEnabled?'🔊 Sonido activado':'🔇 Sonido desactivado'}
-function resetRound(){$('resultOverlay').hidden=true;$('robotSelect').disabled=false;Object.assign(player,{x:145,y:FLOOR-78,hp:player.maxHp,en:100,vx:0,vy:0,face:1,ground:true,platformId:null,springLock:0,hazardClock:0,def:false,flash:0,attack:0});Object.assign(enemy,{x:990,y:FLOOR-78,hp:MAX_HP,en:100,vx:0,vy:0,face:-1,ground:true,platformId:null,springLock:0,hazardClock:0,def:false,flash:0,attack:0});projectiles=[];particles=[];crates=CRATE_START.map(q=>({...q}));arenaClock=0;const lift=PLATFORMS.find(q=>q.id==='lift');lift.x=lift.baseX;lift.dx=0;PLATFORMS.forEach(q=>{if(q.moving)q.phase=0});session=makeSession();replayIndex=0;replayHeld={left:false,right:false,block:false};shotCooldown=0;playerMeleeCooldown=0;enemyShotCooldown=0;enemyMeleeCooldown=0;roundTime=90;running=false;paused=false;finished=false;aiClock=0;$('startBtn').disabled=false;$('pauseBtn').disabled=true;$('pauseBtn').textContent='Pausar';$('status').textContent='● LISTO PARA JUGAR';$('startBtn').textContent='Iniciar partida';$('rangeValue').textContent=$('range').value+' px';say('Pulsa «Iniciar partida» para comenzar.');showAI('ESPERANDO','Nexus analizará tu estilo mientras juegas.','Todavía no hay movimientos que analizar.');updateHUD();refreshLearning()}
+function resetRound(){$('resultOverlay').hidden=true;$('robotSelect').disabled=false;Object.assign(player,{x:145,y:FLOOR-78,hp:player.maxHp,en:100,vx:0,vy:0,face:1,ground:true,platformId:null,springLock:0,hazardClock:0,def:false,flash:0,attack:0});Object.assign(enemy,{x:990,y:FLOOR-78,hp:MAX_HP,en:100,vx:0,vy:0,face:-1,ground:true,platformId:null,springLock:0,hazardClock:0,def:false,flash:0,attack:0});projectiles=[];particles=[];crates=CRATE_START.map(q=>({...q}));arenaClock=0;const lift=PLATFORMS.find(q=>q.id==='lift');lift.x=lift.baseX;lift.dx=0;PLATFORMS.forEach(q=>{if(q.moving)q.phase=0});session=makeSession();replayIndex=0;replayHeld={left:false,right:false,block:false};shotCooldown=0;playerMeleeCooldown=0;enemyShotCooldown=0;enemyMeleeCooldown=0;roundTime=90;running=false;paused=false;finished=false;aiClock=0;$('startBtn').disabled=false;$('pauseBtn').disabled=true;$('pauseBtn').textContent='Pausar';$('status').textContent='● LISTO PARA JUGAR';$('startBtn').textContent='Iniciar partida';$('rangeValue').textContent=$('range').value+' px';say('Pulsa «Iniciar partida» para comenzar.');showAI('PARTIDA LISTA','Nexus está preparado. Al reiniciar la partida, la memoria de rondas anteriores se conserva.','La táctica, el motivo y los límites se mostrarán aquí durante el combate.');updateHUD();updateCombatInput();refreshLearning()}
 function updateArena(dt){
  arenaClock+=dt;
  for(const platform of PLATFORMS){
@@ -405,7 +412,7 @@ function drawArenaFeatures(){
 }
 function burst(x,y,color){for(let i=0;i<9;i++)particles.push({x,y,vx:(Math.random()-.5)*220,vy:(Math.random()-.5)*180,life:.34,max:.34,color})}
 function shoot(from,to,isPlayer){if(!running||paused||finished)return false;if(from.en<15){if(isPlayer)say('No tienes energía suficiente para disparar.');return false}if(isPlayer&&shotCooldown>0){say('Espera un instante para volver a disparar.');return false}if(!isPlayer&&enemyShotCooldown>0)return false;
-from.en-=15;if(isPlayer){shotCooldown=.42;record('shots')}else enemyShotCooldown=Math.max(.72,1.5-(level()-1)*.12);playSound('shot');
+from.en-=15;if(isPlayer){shotCooldown=.42;record('shots');const shotDistance=Math.abs((from.x+from.w/2)-(to.x+to.w/2));if(shotDistance>250)session.longRangeShots=(session.longRangeShots||0)+1}else enemyShotCooldown=Math.max(.72,1.5-(level()-1)*.12);playSound('shot');
 const startX=from.x+(from.face>0?from.w+4:-12),startY=from.y+from.h*.43;
 let aimY=to.y+to.h*.45;
 if(!isPlayer){const flight=Math.min(.5,Math.abs(to.x-from.x)/620);const bias=ratios();let lead=to.vx*flight;if(bias.right>bias.left+.12)lead+=24;if(bias.left>bias.right+.12)lead-=24;aimY=to.y+to.h*.45+to.vy*flight*.38;if(bias.jump>.22&&to.y<FLOOR-to.h-8)aimY=FLOOR-28;aimY=Math.max(75,Math.min(FLOOR-15,aimY))}
@@ -438,7 +445,7 @@ function finishRound(){
  else if(winner==='Nexus'){say('Nexus ganó. Ha guardado lo que observó.');playSound('lose')}
  else{say('Empate. Nexus guardó los patrones observados.');playSound('win')}
  showAI('SECUENCIA GUARDADA','Nexus guardó tus movimientos y actualizará su estrategia en la próxima ronda.','Acciones guardadas: '+memory.timeline.length+'. Partidas completadas: '+memory.matches+'.'+(stored?' Memoria guardada en este navegador.':' No se pudo guardar la memoria del navegador.'));
- refreshLearning();updateHUD();renderMatchHistory();showResults(report);
+ refreshLearning();updateHUD();renderMatchHistory();if(!simulationRunning)showResults(report);else $('resultOverlay').hidden=true;
 }
 function handlePlayer(){player.vx=0;if(keys.a||keys.ArrowLeft){player.vx=-player.speed;player.face=-1}if(keys.d||keys.ArrowRight){player.vx=player.speed;player.face=1}if(player.vx<0){}player.def=!!keys.k;if(player.def&&!keys._def){record('blocks');keys._def=true}if(!player.def)keys._def=false;if(keys.j&&!keys._j){melee(player,enemy,true);keys._j=true}if(!keys.j)keys._j=false;if((keys.l||keys.space)&&!keys._l){shoot(player,enemy,true);keys._l=true}if(!keys.l&&!keys.space)keys._l=false}
 function update(dt){if(!running||paused||finished)return;roundTime-=dt;updateArena(dt);shotCooldown=Math.max(0,shotCooldown-dt);playerMeleeCooldown=Math.max(0,playerMeleeCooldown-dt);enemyShotCooldown=Math.max(0,enemyShotCooldown-dt);enemyMeleeCooldown=Math.max(0,enemyMeleeCooldown-dt);enemyCopyJumpCooldown=Math.max(0,enemyCopyJumpCooldown-dt);
@@ -449,7 +456,8 @@ const dx=(player.x+player.w/2)-(enemy.x+enemy.w/2),dist=Math.abs(dx);
 aiClock-=dt;
 if(aiClock<=0){
  aiClock=.22;
- if(memory.experience.rounds===1&&hasLearnedPattern()){setAITactic('copy');replayPreviousPattern()}
+ if(!aiMemoryEnabled){setAITactic('basic');enemy.face=Math.sign(dx)||-1;enemy.vx=dist>150?enemy.face*78:0;enemy.def=false;if(dist<112&&enemyMeleeCooldown<=0&&enemy.en>=12)melee(enemy,player,false);showAI('MODO SIN MEMORIA','Nexus usa únicamente su comportamiento básico y no consulta los patrones guardados de partidas anteriores.','La memoria está desactivada para esta prueba; solo reacciona a la distancia y a las condiciones actuales.')}
+ else if(memory.experience.rounds===1&&hasLearnedPattern()){setAITactic('copy');replayPreviousPattern()}
  else if(memory.experience.rounds>=2&&hasLearnedPattern()){
   const incoming=projectiles.find(b=>b.owner==='player'&&Math.abs(b.x-enemy.x)<185&&Math.abs(b.y-(enemy.y+enemy.h*.45))<65);
   adaptNexus(dist,dx,incoming)
@@ -480,7 +488,7 @@ projectiles.forEach(b=>{
 });
 crates=crates.filter(q=>q.hp>0);projectiles=projectiles.filter(b=>b.life>0&&b.x>-20&&b.x<ARENA_WIDTH+20&&b.y>-30&&b.y<FLOOR+20);
 particles=particles.filter(q=>q.life>0);particles.forEach(q=>{q.x+=q.vx*dt;q.y+=q.vy*dt;q.life-=dt});
-if(player.hp<=0||enemy.hp<=0||roundTime<=0)finishRound();updateHUD()}
+if(player.hp<=0||enemy.hp<=0||roundTime<=0)finishRound();updateHUD();updateCombatInput()}
 function drawRobot(f,color,accent,name){ctx.save();ctx.translate(f.x+f.w/2,f.y+f.h/2);ctx.scale(f.face,1);ctx.translate(-f.w/2,-f.h/2);ctx.shadowColor=color;ctx.shadowBlur=f.flash>0?24:12;ctx.fillStyle=color;ctx.fillRect(9,21,39,42);ctx.fillRect(13,5,32,27);ctx.fillRect(3,28,12,29);ctx.fillRect(45,28,12,29);ctx.shadowBlur=0;ctx.fillStyle=accent;ctx.fillRect(18,14,22,7);ctx.fillRect(17,37,24,5);ctx.fillRect(13,64,13,11);ctx.fillRect(34,64,13,11);ctx.fillStyle='#07111d';ctx.fillRect(21,16,5,3);ctx.fillRect(32,16,5,3);ctx.fillStyle=color;ctx.fillRect(47,32,15,8);ctx.fillStyle=accent;ctx.fillRect(58,32,8,7);ctx.restore();ctx.fillStyle='#eaf4ff';ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.fillText(name,f.x+f.w/2,f.y-10)}
 function draw(){ctx.clearRect(0,0,ARENA_WIDTH,500);const gr=ctx.createLinearGradient(0,0,0,500);gr.addColorStop(0,'#101e34');gr.addColorStop(1,'#17263a');ctx.fillStyle=gr;ctx.fillRect(0,0,ARENA_WIDTH,500);ctx.strokeStyle='#203d57';ctx.lineWidth=1;for(let x=0;x<ARENA_WIDTH;x+=45){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,FLOOR);ctx.stroke()}for(let y=30;y<FLOOR;y+=45){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(ARENA_WIDTH,y);ctx.stroke()}ctx.fillStyle='#233c53';ctx.fillRect(0,FLOOR,ARENA_WIDTH,92);ctx.fillStyle='#4edcf5';ctx.fillRect(0,FLOOR,ARENA_WIDTH,4);for(let x=20;x<ARENA_WIDTH;x+=80){ctx.fillStyle='#31536a';ctx.fillRect(x,FLOOR+25,38,4)}for(let x=90;x<ARENA_WIDTH;x+=180){ctx.fillStyle='#1b4056';ctx.fillRect(x,65,5,110);ctx.fillStyle='#4de5ff';ctx.fillRect(x-3,65,11,4)}
 drawPlatforms();drawArenaFeatures();drawRobot(player,player.color,player.accent,player.label);drawRobot(enemy,'#ff536e','#ffd1d8','NEXUS');
@@ -488,11 +496,64 @@ projectiles.forEach(b=>{ctx.save();ctx.shadowColor=b.color;ctx.shadowBlur=18;ctx
 ctx.fillStyle='#e5f4ff';ctx.font='bold 16px system-ui';ctx.textAlign='center';ctx.fillText('TIEMPO  '+Math.max(0,Math.ceil(roundTime))+'s',600,30);
 if(!running){ctx.fillStyle='#06101dbb';ctx.fillRect(0,0,ARENA_WIDTH,500);ctx.textAlign='center';ctx.fillStyle='white';ctx.font='900 34px system-ui';ctx.fillText(finished?'RONDA TERMINADA':'ROBOT ARENA AI',600,215);ctx.fillStyle='#b5cce2';ctx.font='16px system-ui';ctx.fillText(finished?'Nexus usará lo aprendido en la próxima partida':'Pulsa Iniciar partida para comenzar',600,250)}
 if(paused){ctx.fillStyle='#06101dcc';ctx.fillRect(0,0,ARENA_WIDTH,500);ctx.textAlign='center';ctx.fillStyle='white';ctx.font='900 36px system-ui';ctx.fillText('PAUSA',600,245)}}
-function loop(t){const dt=Math.min(.033,(t-lastTime)/1000||0);lastTime=t;update(dt);draw();requestAnimationFrame(loop)}
+function loop(t){const dt=Math.min(.033,(t-lastTime)/1000||0);lastTime=t;if(!simulationRunning)update(dt);draw();requestAnimationFrame(loop)}
 window.addEventListener('keydown',ev=>{const k=ev.code==='Space'?'space':(ev.key.length===1?ev.key.toLowerCase():ev.key);if(['ArrowLeft','ArrowRight','ArrowUp'].includes(ev.key)||ev.code==='Space')ev.preventDefault();if(!keys[k]){if(k==='a'||k==='ArrowLeft')record('left');if(k==='d'||k==='ArrowRight')record('right')}keys[k]=true});
 window.addEventListener('keyup',ev=>{const k=ev.code==='Space'?'space':(ev.key.length===1?ev.key.toLowerCase():ev.key);keys[k]=false});
+
+function createBlankMemory(){return {matches:0,stats:blankStats(),timeline:[],lastReport:null,previousReport:null,experience:blankExperience()}}
+function createRandomPlans(seed){
+ let state=seed>>>0;if(!state)state=0x6d2b79f5;
+ const random=()=>{state^=state<<13;state^=state>>>17;state^=state<<5;return (state>>>0)/4294967296};
+ return Array.from({length:10},()=>Array.from({length:450},()=>{
+  const move=random();return {left:move<.37,right:move>.63,jump:random()<.13,shoot:random()<.34,melee:random()<.20,block:random()<.14};
+ }));
+}
+function clearSimulationKeys(){Object.keys(keys).forEach(key=>keys[key]=false);['_w','_j','_l','_def'].forEach(key=>keys[key]=false)}
+function addSimulationOutcome(tally,winner){if(winner==='Nexus')tally.wins++;else if(winner==='Empate')tally.draws++;else tally.losses++}
+async function playRandomSimulationMatch(plan,memoryEnabled,seriesName,matchNumber){
+ resetRound();clearSimulationKeys();aiMemoryEnabled=memoryEnabled;running=true;paused=false;finished=false;roundTime=90;aiClock=0;
+ $('status').textContent='● SIMULANDO · '+seriesName.toUpperCase();
+ const dt=1/30,totalFrames=2700;
+ for(let step=0;step<totalFrames&&!finished;step++){
+  const choice=plan[Math.floor(step/6)]||{left:false,right:false,jump:false,shoot:false,melee:false,block:false};
+  keys.a=choice.left;keys.d=choice.right;keys.k=choice.block;
+  const pulse=step%6===0;keys.w=pulse&&choice.jump;keys.j=pulse&&choice.melee;keys.l=pulse&&choice.shoot;keys.space=false;
+  update(dt);
+  if(step%180===179){$('simulationStatus').textContent=seriesName+': partida '+matchNumber+'/10 en curso…';await new Promise(resolve=>setTimeout(resolve,0))}
+ }
+ if(!finished)finishRound();
+ const winner=memory.lastReport?.winner||'Empate';$('resultOverlay').hidden=true;clearSimulationKeys();return winner;
+}
+async function runRandomMatchExperiment(){
+ const button=$('simulateBtn');if(simulationRunning)return;
+ const previousMemory=JSON.parse(JSON.stringify(memory));let previousStoredMemory=null;try{previousStoredMemory=localStorage.getItem(STORE_KEY)}catch(_){}
+ const previousSound=soundEnabled,previousLearning=aiMemoryEnabled,on={wins:0,draws:0,losses:0},off={wins:0,draws:0,losses:0};
+ const seed=(Date.now()>>>0)||1,plans=createRandomPlans(seed);
+ simulationRunning=true;button.disabled=true;button.textContent='Experimento en curso…';
+ ['startBtn','resetBtn','robotSelect','range','soundBtn','clearMemoryBtn'].forEach(id=>{$(id).disabled=true});
+ $('simulationResults').hidden=true;soundEnabled=false;
+ try{
+  memory=createBlankMemory();
+  for(let i=0;i<10;i++){ $('simulationStatus').textContent='Memoria activada: preparando partida '+(i+1)+'/10…';const winner=await playRandomSimulationMatch(plans[i],true,'Memoria activada',i+1);addSimulationOutcome(on,winner)}
+  memory=createBlankMemory();
+  for(let i=0;i<10;i++){ $('simulationStatus').textContent='Memoria sin usar: preparando partida '+(i+1)+'/10…';const winner=await playRandomSimulationMatch(plans[i],false,'Memoria sin usar',i+1);addSimulationOutcome(off,winner)}
+  $('memoryOnWins').textContent=on.wins;$('memoryOnDraws').textContent=on.draws;$('memoryOnLosses').textContent=on.losses;
+  $('memoryOffWins').textContent=off.wins;$('memoryOffDraws').textContent=off.draws;$('memoryOffLosses').textContent=off.losses;
+  $('simulationConclusion').textContent='Se usaron las mismas 10 secuencias aleatorias de jugador en ambas series (semilla '+seed+'). Con memoria activada, Nexus registra la primera serie y usa esos datos para decidir en las siguientes. Sin usar memoria, mantiene su conducta básica. Los resultados corresponden a esta simulación y pueden variar al repetirla.';
+  $('simulationResults').hidden=false;$('simulationStatus').textContent='Experimento terminado: 10 partidas con memoria activada y 10 sin usar memoria.';
+ }catch(error){$('simulationStatus').textContent='El experimento se interrumpió: '+(error?.message||'error inesperado')+'. Tu memoria personal será restaurada.'}
+ finally{
+  memory=previousMemory;aiMemoryEnabled=previousLearning;soundEnabled=previousSound;
+  try{if(previousStoredMemory===null)localStorage.removeItem(STORE_KEY);else localStorage.setItem(STORE_KEY,previousStoredMemory)}catch(_){}
+  clearSimulationKeys();$('resultOverlay').hidden=true;resetRound();updateSoundButton();
+  ['startBtn','resetBtn','robotSelect','range','soundBtn','clearMemoryBtn'].forEach(id=>{$(id).disabled=false});
+  $('pauseBtn').disabled=true;simulationRunning=false;button.disabled=false;button.textContent='Ejecutar experimento de 20 partidas';
+ }
+}
+$('simulateBtn').onclick=runRandomMatchExperiment;
+
 $('startBtn').onclick=()=>{
- if(finished)resetRound();$('resultOverlay').hidden=true;running=true;paused=false;$('startBtn').disabled=true;$('pauseBtn').disabled=false;$('robotSelect').disabled=true;$('status').textContent='● COMBATE EN CURSO';
+ if(finished)resetRound();aiMemoryEnabled=true;$('resultOverlay').hidden=true;running=true;paused=false;$('startBtn').disabled=true;$('pauseBtn').disabled=false;$('robotSelect').disabled=true;$('status').textContent='● COMBATE EN CURSO';
  if(memory.experience.rounds===0){showAI('SIN EXPERIENCIA PREVIA','Nexus empieza con un comportamiento básico. No conoce tus hábitos todavía y observará esta partida.','Primera partida de experiencia: esta ronda medirá sus primeras tácticas.');say('Primera partida: Nexus comienza sin conocer tu estilo.');}
  else if(memory.experience.rounds===1){showAI('COPIAR PARTIDA ANTERIOR','Nexus reproducirá los movimientos que guardó en la primera partida.','Secuencia guardada: '+memory.timeline.length+' eventos.');say('Segunda partida: Nexus copiará lo que hiciste en la primera.');}
  else{showAI('MODO ADAPTACIÓN','Nexus ya copió una partida y ahora usa sus resultados de experiencia para contrarrestar tu estilo.','Patrón detectado: '+dominantPattern()+'. Lección guardada: '+memory.experience.lesson);say('Tercera partida: Nexus adapta su estrategia según lo que le funcionó y lo que falló.');}
@@ -508,81 +569,7 @@ $('resultCloseBtn').onclick=()=>{$('resultOverlay').hidden=true};
 $('range').oninput=()=>{$('rangeValue').textContent=$('range').value+' px';if(running)showAI('RECALCULANDO','Cambiaste el rango de ataque. Nexus usará la nueva condición.','Nuevo rango: '+$('range').value+' px.')};
 $('clearMemoryBtn').onclick=()=>{if(!confirm('¿Borrar toda la memoria de movimientos aprendida por Nexus en este navegador?'))return;memory={matches:0,stats:blankStats(),timeline:[],lastReport:null,previousReport:null,experience:blankExperience()};saveMemory();replayIndex=0;replayHeld={left:false,right:false,block:false};refreshLearning();showAI('MEMORIA REINICIADA','Nexus olvidó los patrones guardados.','Empezará a reconocer tu estilo desde cero.');say('Memoria aprendida borrada. La ronda actual no se modificó.')};
 
-const LAB_INPUT={distance:200,playerAction:'quieto',enemyEnergy:70};
-const LAB_CASES=[
- {name:'Prueba 1',input:{distance:200,playerAction:'quieto',enemyEnergy:70},expected:'ATACAR'},
- {name:'Prueba 2',input:{distance:300,playerAction:'quieto',enemyEnergy:70},expected:'ACERCARSE'},
- {name:'Prueba 3',input:{distance:100,playerAction:'atacando',enemyEnergy:60},expected:'DEFENDERSE'}
-];
-let labBaseline=null,labLast=null;
-function labDecision(input,range){
- const validAction=['quieto','atacando'].includes(input.playerAction);
- const numeric=Number.isFinite(input.distance)&&Number.isFinite(input.enemyEnergy);
- if(!numeric||input.distance<0||input.distance>900||input.enemyEnergy<0||input.enemyEnergy>100||!validAction||(input.requestedMove==='ATACAR'&&input.enemyEnergy<18))
-  return {valid:false,suggestion:null,reason:'Entrada inválida: revisa distancia, energía y acción. No hay sugerencia.'};
- if(input.playerAction==='atacando'&&input.distance<=145)
-  return {valid:true,suggestion:'DEFENDERSE',reason:'La regla detecta que Atlas está atacando y está a 145 px o menos.'};
- if(input.enemyEnergy<18)
-  return {valid:true,suggestion:'RECUPERAR ENERGÍA',reason:'Nexus tiene menos de 18 puntos, así que no puede atacar y debe recuperarse.'};
- if(input.distance>range)
-  return {valid:true,suggestion:'ACERCARSE',reason:'La distancia supera el rango de ataque configurado ('+range+' px).'};
- return {valid:true,suggestion:'ATACAR',reason:'Atlas está dentro del rango ('+input.distance+' ≤ '+range+' px) y Nexus tiene energía suficiente.'};
-}
-function labInputText(input){return 'Distancia: '+input.distance+' px · Atlas: '+input.playerAction+' · Energía de Nexus: '+input.enemyEnergy+'/100.'}
-function renderLab(result,input){
- $('labInput').textContent=labInputText(input);
- $('labSuggestion').textContent=result.valid?result.suggestion:'NO HAY SUGERENCIA';
- $('labWhy').textContent=result.reason;
- $('labLimit').textContent='Nexus solo considera distancia, acción y energía. No conoce la intención del jugador ni todo lo que ocurre fuera de esta entrada. La persona decide cómo jugar y puede ignorar la sugerencia.';
- $('labSuggestion').style.color=result.valid?'var(--green)':'#ffb18f';
-}
-function currentLabRange(){return Number($('range').value)}
-function setLabStatus(t){$('labStatus').textContent=t}
-function executeLabCase(input,rememberBaseline=false){
- const r=labDecision(input,currentLabRange());labLast={input:{...input},result:r,range:currentLabRange()};renderLab(r,input);
- if(rememberBaseline&&r.valid)labBaseline={input:{...input},suggestion:r.suggestion,range:currentLabRange()};
- return r;
-}
-$('labStep1Btn').onclick=()=>{
- const r=executeLabCase(LAB_INPUT,true);
- $('labComparison').textContent='Prueba 1 inicial: con distancia 200 px, energía 70 y rango '+currentLabRange()+' px, la sugerencia fue '+r.suggestion+'. Guarda esta como referencia para la captura 1.';
- $('labInvalidResult').textContent='La entrada inválida todavía no se ha probado.';
- setLabStatus('Paso 1 ejecutado. Captura esta pantalla como captura 1.');
-};
-$('labStep2Btn').onclick=()=>{
- if(!labBaseline){setLabStatus('Primero ejecuta el paso 1 para guardar la sugerencia inicial.');return}
- $('range').value='180';$('rangeValue').textContent='180 px';$('labCurrentRange').textContent='180 px';
- const r=executeLabCase(LAB_INPUT,false);
- $('labComparison').textContent='Antes: '+labBaseline.suggestion+' con rango '+labBaseline.range+' px. Ahora: '+r.suggestion+' con rango 180 px. La entrada se mantuvo igual (200 px, quieto, energía 70); solo cambió el rango. El cambio lo produjo la regla, no la entrada.';
- setLabStatus('Paso 2 ejecutado. Toma la captura 2 con la nueva sugerencia y la comparación.');
-};
-$('labRestoreBtn').onclick=()=>{$('range').value='230';$('rangeValue').textContent='230 px';$('labCurrentRange').textContent='230 px';setLabStatus('Rango restaurado a 230 px. La memoria aprendida de Nexus no se borró.')};
-$('labInvalidBtn').onclick=()=>{
- const invalid={distance:200,playerAction:'atacando',enemyEnergy:10,requestedMove:'ATACAR'};
- const rejected=labDecision(invalid,currentLabRange());
- renderLab(rejected,invalid);
- $('labInput').textContent='Jugada solicitada: ATACAR · Energía de Nexus: 10/100 · Costo requerido: 18.';
- $('labInvalidResult').textContent=rejected.valid?'ERROR: la aplicación aceptó una jugada que debía rechazar.':'AVISO: ataque rechazado porque 10 < 18. No se generó ninguna sugerencia.';
- $('labInvalidResult').parentElement.classList.toggle('lab-warning',!rejected.valid);
- setLabStatus(rejected.valid?'La prueba falló: revisar la validación.':'Paso 3: entrada inválida rechazada correctamente; no se produjo una sugerencia.');
-};
-$('labRepeatBtn').onclick=()=>{
- if(!labBaseline){setLabStatus('Primero ejecuta el paso 1 para guardar una prueba de referencia.');return}
- const expected=labBaseline.suggestion;
- const r=executeLabCase(labBaseline.input,false);
- const match=r.valid&&r.suggestion===expected;
- $('labRepeatResult').textContent='Esperada originalmente: '+expected+'. Obtenida con el rango actual ('+currentLabRange()+' px): '+(r.suggestion||'ninguna')+'. '+(match?'Coinciden.':'No coinciden porque cambió el rango de ataque en el paso 2; la nueva regla produce una sugerencia distinta.');
- $('labRepeatResult').parentElement.classList.toggle('lab-warning',!match);
- setLabStatus(match?'La prueba guardada se repitió y coincidió.':'La prueba guardada se repitió. La diferencia se explica por el cambio de la regla.');
-};
-$('labSaveBtn').onclick=()=>{
- try{localStorage.setItem('robotArenaAI.lab5.cases',JSON.stringify(LAB_CASES));setLabStatus('Se guardaron 3 entradas con sus sugerencias esperadas para Proyecto 3 en este navegador.')}
- catch(_){setLabStatus('No se pudieron guardar los casos en este navegador. Puedes usar la tabla visible como referencia.')}
-};
-$('range').addEventListener('input',()=>{$('labCurrentRange').textContent=$('range').value+' px'});
-
-$('labCurrentRange').textContent=$('range').value+' px';
-updateSoundButton();renderMemoryTimeline();renderMatchHistory();
+updateSoundButton();renderMemoryTimeline();renderMatchHistory();updateCombatInput();
 
 resetRound();refreshLearning();requestAnimationFrame(loop);
 })();
