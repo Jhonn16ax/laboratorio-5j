@@ -38,7 +38,8 @@
 .result-stat span{font-size:10px;color:#9db1ca}
 #resultCompare{font-size:12px;color:#c4d5e8;line-height:1.55;margin:13px 0}
 .result-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}
-.project-tests{margin-top:16px;padding:17px}.project-tests h2{margin:0 0 8px;color:var(--cyan);font-size:13px;letter-spacing:1px}.project-tests .note{margin:6px 0 12px}.test-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.test-output{background:#091421;border:1px solid #24415a;border-radius:10px;padding:12px;margin-top:10px;color:#c5d6e7;font-size:12px;line-height:1.55}.test-output ul{margin:7px 0 0;padding-left:20px}.test-output li{margin:4px 0}.test-pass{color:var(--green);font-weight:800}.test-fail{color:#ff9baa;font-weight:800}
+.level-box{border-color:#2d6078;background:linear-gradient(135deg,#0b1b2e,#10273a)}.level-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.level-heading b{color:#a8f3ff;font-size:13px}.level-xp-row{display:flex;justify-content:space-between;gap:10px;color:#c7d8e8;font-size:11px;font-weight:800;margin-top:10px}.level-meter{height:10px;background:#263c53;margin-top:7px}.level-meter i{background:linear-gradient(90deg,#42d8f3,#8c9bff,#75edb2);transition:width .25s}
+ .project-tests{margin-top:16px;padding:17px}.project-tests h2{margin:0 0 8px;color:var(--cyan);font-size:13px;letter-spacing:1px}.project-tests .note{margin:6px 0 12px}.test-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.test-output{background:#091421;border:1px solid #24415a;border-radius:10px;padding:12px;margin-top:10px;color:#c5d6e7;font-size:12px;line-height:1.55}.test-output ul{margin:7px 0 0;padding-left:20px}.test-output li{margin:4px 0}.test-pass{color:var(--green);font-weight:800}.test-fail{color:#ff9baa;font-weight:800}
 .combat-intel{padding:14px;border-top:1px solid var(--line);background:#0d192a}.combat-intel h2{margin:0 0 10px;color:var(--cyan);font-size:12px;letter-spacing:1.2px}.combat-intel .fourparts{margin:0}.combat-intel .part{min-height:118px}.combat-intel .part span{display:block}.combat-intel .lab-suggestion{font-size:19px!important;font-weight:950}.intel-detail{display:block;margin-top:7px;color:#9db1ca;font-size:11px;line-height:1.4}.experiment-panel{margin-top:16px}.experiment-panel h2{margin:0 0 8px;color:var(--cyan);font-size:13px;letter-spacing:1px}.experiment-panel .note{margin:7px 0 11px}.experiment-panel button{margin:3px 0 8px}.sim-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.sim-card{background:#091421;border:1px solid #24415a;border-radius:10px;padding:12px}.sim-card h3{margin:0 0 9px;color:var(--cyan);font-size:12px;letter-spacing:.7px}.sim-counts{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.sim-count{background:#14263b;border-radius:8px;padding:8px;text-align:center}.sim-count strong{display:block;color:#fff;font-size:21px}.sim-count span{font-size:10px;color:#a9bdd3}.sim-note{font-size:11px;color:#a9bdd3;line-height:1.5;margin-top:10px}
 @media(max-width:820px){.result-grid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:470px){.result-grid{grid-template-columns:1fr 1fr}.robot-picker{width:100%;justify-content:space-between}}
@@ -83,6 +84,13 @@
   <div class="learn-grid">
    <div class="stat"><b id="skillLevel">Nivel 1</b><span>ADAPTACIÓN DE NEXUS</span></div>
    <div class="stat"><b id="matchCount">0</b><span>PARTIDAS APRENDIDAS</span></div>
+  </div>
+  <div class="memory-log level-box">
+   <div class="level-heading"><div class="label">EVOLUCIÓN DE NEXUS</div><b id="levelTitle">Nexus básico · Nivel 1</b></div>
+   <div class="level-xp-row"><span id="levelXp">0 / 70 XP</span><span id="levelNextLabel">Siguiente nivel: 2</span></div>
+   <div class="meter level-meter"><i id="levelMeter" style="width:0%"></i></div>
+   <p class="note" id="levelPerk">Nivel 1: tácticas básicas de combate, distancia y evasión.</p>
+   <p class="note" id="levelNextPerk">Próxima mejora: Nexus táctico.</p>
   </div>
   <p class="note" id="learnSummary">Todavía no hay suficientes partidas para reconocer un patrón.</p>
   <div class="label" style="margin-top:10px">TUS HÁBITOS DETECTADOS</div>
@@ -206,7 +214,10 @@ function tacticScore(row){return row&&row.attempts?((row.dealt-row.received)/row
 function bestTacticId(experience){let best='',score=-Infinity;TACTIC_IDS.forEach(id=>{const row=experience.tactics[id];if(row&&row.attempts>=1&&tacticScore(row)>score){score=tacticScore(row);best=id}});return best}
 function worstTacticId(experience){let worst='',score=Infinity;TACTIC_IDS.forEach(id=>{const row=experience.tactics[id];if(row&&row.attempts>=1&&tacticScore(row)<score){score=tacticScore(row);worst=id}});return worst}
 
-function loadMemory(){try{const raw=localStorage.getItem(STORE_KEY);if(!raw)return {matches:0,stats:blankStats(),recentMatches:[],timeline:[],lastReport:null,previousReport:null,experience:blankExperience()};const data=JSON.parse(raw),base=blankExperience(),saved=data.experience||{};return {matches:Number(data.matches)||0,stats:{...blankStats(),...(data.stats||{})},recentMatches:Array.isArray(data.recentMatches)?data.recentMatches.slice(-5):[],timeline:Array.isArray(data.timeline)?data.timeline:[],lastReport:data.lastReport||null,previousReport:data.previousReport||null,experience:{...base,...saved,tactics:{...base.tactics,...(saved.tactics||{})}}}}catch(_){return {matches:0,stats:blankStats(),recentMatches:[],timeline:[],lastReport:null,previousReport:null,experience:blankExperience()}}}
+const LEVEL_XP=[0,70,165,285,430,600];
+function legacyXpFromMatches(matches){const oldLevel=Math.min(5,1+Math.floor(Math.max(0,matches)/2));return LEVEL_XP[oldLevel-1]||0}
+function emptyMemory(){return {matches:0,xp:0,stats:blankStats(),recentMatches:[],timeline:[],lastReport:null,previousReport:null,experience:blankExperience()}}
+function loadMemory(){try{const raw=localStorage.getItem(STORE_KEY);if(!raw)return emptyMemory();const data=JSON.parse(raw)||{},matches=Math.max(0,Number(data.matches)||0),saved=data.experience||{},storedXp=Number(data.xp);return {matches,xp:Number.isFinite(storedXp)?Math.max(0,storedXp):legacyXpFromMatches(matches),stats:{...blankStats(),...(data.stats||{})},recentMatches:Array.isArray(data.recentMatches)?data.recentMatches.slice(-5):[],timeline:Array.isArray(data.timeline)?data.timeline:[],lastReport:data.lastReport||null,previousReport:data.previousReport||null,experience:{...blankExperience(),...saved,tactics:{...blankExperience().tactics,...(saved.tactics||{})}}}}catch(_){return emptyMemory()}}
 let memory=loadMemory();
 function saveMemory(){try{localStorage.setItem(STORE_KEY,JSON.stringify(memory));return true}catch(_){return false}}
 function makeSession(){return {...blankStats(),elapsed:0,sampleClock:0,lastInputSignature:'',timeline:[{t:0,type:'state',state:{left:false,right:false,block:false}}],tactics:blankExperience().tactics,currentTactic:''}}
@@ -364,7 +375,7 @@ function adaptNexus(dist,dx,incoming){
   shotCooldown:enemyShotCooldown,meleeCooldown:enemyMeleeCooldown
  },{ratios:ratios(),experience:memory.experience||blankExperience()});
  recoverNexusMovement(decision,dist);
- enemy.face=Math.sign(dx)||-1;enemy.vx=decision.move||0;enemy.def=!!decision.defend;
+ enemy.face=Math.sign(dx)||-1;enemy.vx=(decision.move||0)*nexusMoveMultiplier();enemy.def=!!decision.defend;
  if(decision.jump&&enemy.ground&&enemyCopyJumpCooldown<=0){enemy.vy=decision.jump;enemy.ground=false;enemyCopyJumpCooldown=.9;playSound('jump')}
  setAITactic(decision.id);
  if(decision.melee&&enemy.en>=12&&enemyMeleeCooldown<=0)melee(enemy,player,false);
@@ -388,7 +399,19 @@ function ratios(){
  const n=Math.max(1,combined.actions);
  return {left:combined.left/n,right:combined.right/n,jump:combined.jumps/n,shot:combined.shots/n,melee:combined.melee/n,block:combined.blocks/n};
 }
-function level(){return Math.min(5,1+Math.floor(memory.matches/2))}
+function level(){const xp=Math.max(0,Number(memory.xp)||0);let current=1;for(let i=1;i<LEVEL_XP.length;i++){if(xp>=LEVEL_XP[i])current=i+1;else break}return current}
+function levelTitle(value=level()){return ['Nexus básico','Nexus táctico','Nexus blindado','Nexus veloz','Nexus avanzado','Nexus élite'][value-1]||'Nexus élite'}
+function levelPerk(value=level()){return ['Tácticas básicas: acercarse, atacar dentro del alcance, esquivar y evitar obstáculos.','Plasma mejorado: proyectiles más rápidos, más daño y menor tiempo entre disparos.','Blindaje reforzado: +10 puntos de vida máxima.','Movilidad táctica: +15% de velocidad de desplazamiento frente al nivel 1.','Reactor optimizado: recuperación de energía más rápida y ataques más frecuentes.','Nexus élite: máximo blindaje, proyectiles y golpes mejorados, y movilidad superior.'][value-1]||'Mejoras de combate desbloqueadas.'}
+function nextLevelPerk(value=level()){return value>=6?'Nivel máximo alcanzado: Nexus desbloqueó todas sus mejoras.':'Próxima mejora: '+levelTitle(value+1)+'. '+levelPerk(value+1)}
+function nexusMaxHp(){return MAX_HP+Math.max(0,level()-2)*10}
+function nexusMoveMultiplier(){return 1+(level()-1)*.05}
+function nexusEnergyRegen(){return 8+(level()-1)*1.25}
+function nexusProjectileSpeed(){return 560+(level()-1)*30}
+function nexusProjectileDamage(){return Math.min(14,9+(level()-1))}
+function nexusShotCooldown(){return Math.max(.85,1.5-(level()-1)*.13)}
+function nexusMeleeDamage(){return Math.min(18,11+Math.floor((level()-1)*1.4))}
+function matchXpReward(report){return 35+Math.min(30,Math.round((report.damageDealt||0)*.18))+Math.min(10,Math.round((report.duration||0)*.1))+(report.winner==='Nexus'?15:8)}
+function renderLevelProgress(){const current=level(),xp=Math.max(0,Number(memory.xp)||0),start=LEVEL_XP[current-1],next=LEVEL_XP[current]??null,earned=xp-start,required=next===null?0:next-start,percent=next===null?100:Math.max(0,Math.min(100,earned/required*100));$('levelTitle').textContent=levelTitle(current)+' · Nivel '+current;$('levelXp').textContent=next===null?xp+' XP · MÁXIMO':earned+' / '+required+' XP';$('levelNextLabel').textContent=next===null?'Nivel máximo':'Siguiente: '+(current+1);$('levelMeter').style.width=percent+'%';$('levelPerk').textContent='Desbloqueado: '+levelPerk(current);$('levelNextPerk').textContent=nextLevelPerk(current)}
 function dominantPattern(){const r=ratios();if(!hasLearnedPattern()&&(session?.actions||0)<6)return 'Reuniendo datos de tus movimientos';const patterns=[['Saltas con frecuencia',r.jump],['Disparas con frecuencia',r.shot],['Prefieres el combate cercano',r.melee],['Te mueves más hacia la izquierda',r.left],['Te mueves más hacia la derecha',r.right]];patterns.sort((a,b)=>b[1]-a[1]);return patterns[0][1]>.2?patterns[0][0]:'Tu estilo todavía es variado'}
 
 function currentPlayerActionLabel(){
@@ -421,8 +444,8 @@ function renderMatchHistory(){
  const older=reports[0],newer=reports[1],delta=Math.round((newer.damageDealt||0)-(older.damageDealt||0));
  $('matchComparison').textContent='Ronda '+older.match+': '+older.winner+'. Ronda '+newer.match+': '+newer.winner+'. El daño a Nexus '+(delta>0?'aumentó en '+delta:delta<0?'disminuyó en '+Math.abs(delta):'se mantuvo igual')+' puntos.';
 }
-function refreshLearning(){const r=ratios(),s=totalStats();const shots=s.shots||0,longShots=s.longRangeShots||0;$('longRangeMemory').textContent=shots?('Nexus recuerda que '+longShots+' de '+shots+' disparos ('+Math.round(longShots/shots*100)+'%) fueron a más de 250 px de distancia.'): 'Aún no hay disparos suficientes para reconocer ataques de larga distancia.';$('skillLevel').textContent='Nivel '+level();$('matchCount').textContent=memory.matches;$('movePct').textContent=Math.round((r.left+r.right)*100)+'%';$('jumpPct').textContent=Math.round(r.jump*100)+'%';$('shotPct').textContent=Math.round(r.shot*100)+'%';$('meleePct').textContent=Math.round(r.melee*100)+'%';$('moveMeter').style.width=Math.min(100,(r.left+r.right)*100)+'%';$('jumpMeter').style.width=Math.min(100,r.jump*100)+'%';$('shotMeter').style.width=Math.min(100,r.shot*100)+'%';$('meleeMeter').style.width=Math.min(100,r.melee*100)+'%';$('learnSummary').textContent=dominantPattern()+'. Nexus usará estos patrones y los resultados de sus tácticas en la siguiente partida.';renderMemoryTimeline();renderMatchHistory();renderExperience();return s}
-function updateHUD(){[['pHp',player.hp,player.maxHp],['pEn',player.en,100],['eHp',enemy.hp,MAX_HP],['eEn',enemy.en,100]].forEach(([id,v,max])=>$(id).style.width=Math.max(0,v/max*100)+'%');$('pHpText').textContent=Math.ceil(player.hp)+' / '+player.maxHp;$('pEnText').textContent=Math.ceil(player.en)+' / 100';$('eHpText').textContent=Math.ceil(enemy.hp)+' / '+MAX_HP;$('eEnText').textContent=Math.ceil(enemy.en)+' / 100'}
+function refreshLearning(){const r=ratios(),s=totalStats();const shots=s.shots||0,longShots=s.longRangeShots||0;$('longRangeMemory').textContent=shots?('Nexus recuerda que '+longShots+' de '+shots+' disparos ('+Math.round(longShots/shots*100)+'%) fueron a más de 250 px de distancia.'): 'Aún no hay disparos suficientes para reconocer ataques de larga distancia.';$('skillLevel').textContent='Nivel '+level();$('matchCount').textContent=memory.matches;$('movePct').textContent=Math.round((r.left+r.right)*100)+'%';$('jumpPct').textContent=Math.round(r.jump*100)+'%';$('shotPct').textContent=Math.round(r.shot*100)+'%';$('meleePct').textContent=Math.round(r.melee*100)+'%';$('moveMeter').style.width=Math.min(100,(r.left+r.right)*100)+'%';$('jumpMeter').style.width=Math.min(100,r.jump*100)+'%';$('shotMeter').style.width=Math.min(100,r.shot*100)+'%';$('meleeMeter').style.width=Math.min(100,r.melee*100)+'%';$('learnSummary').textContent=dominantPattern()+'. Nexus usará estos patrones y los resultados de sus tácticas en la siguiente partida.';renderLevelProgress();renderMemoryTimeline();renderMatchHistory();renderExperience();return s}
+function updateHUD(){const eMax=nexusMaxHp();[['pHp',player.hp,player.maxHp],['pEn',player.en,100],['eHp',enemy.hp,eMax],['eEn',enemy.en,100]].forEach(([id,v,max])=>$(id).style.width=Math.max(0,v/max*100)+'%');$('pHpText').textContent=Math.ceil(player.hp)+' / '+player.maxHp;$('pEnText').textContent=Math.ceil(player.en)+' / 100';$('eHpText').textContent=Math.ceil(enemy.hp)+' / '+eMax;$('eEnText').textContent=Math.ceil(enemy.en)+' / 100'}
 function say(text){$('message').textContent=text}
 function applyRobotSelection(key){
  selectedRobotKey=ROBOT_CONFIGS[key]?key:'atlas';
@@ -449,7 +472,7 @@ function playSound(kind){
  }catch(_){}
 }
 function updateSoundButton(){$('soundBtn').textContent=soundEnabled?'🔊 Sonido activado':'🔇 Sonido desactivado'}
-function resetRound(){$('resultOverlay').hidden=true;$('robotSelect').disabled=simulationRunning;Object.assign(player,{x:145,y:FLOOR-78,hp:player.maxHp,en:100,vx:0,vy:0,face:1,ground:true,platformId:null,springLock:0,hazardClock:0,def:false,flash:0,attack:0});Object.assign(enemy,{x:990,y:FLOOR-78,hp:MAX_HP,en:100,vx:0,vy:0,face:-1,ground:true,platformId:null,springLock:0,hazardClock:0,def:false,flash:0,attack:0,aiLastDecisionX:990,aiStuckTime:0,aiLastRequestedMove:0});projectiles=[];particles=[];crates=CRATE_START.map(q=>({...q}));arenaClock=0;const lift=PLATFORMS.find(q=>q.id==='lift');lift.x=lift.baseX;lift.dx=0;PLATFORMS.forEach(q=>{if(q.moving)q.phase=0});session=makeSession();replayIndex=0;replayHeld={left:false,right:false,block:false};shotCooldown=0;playerMeleeCooldown=0;enemyShotCooldown=0;enemyMeleeCooldown=0;roundTime=90;running=false;paused=false;finished=false;aiClock=0;$('startBtn').disabled=simulationRunning;$('pauseBtn').disabled=true;$('pauseBtn').textContent='Pausar';$('status').textContent='● LISTO PARA JUGAR';$('startBtn').textContent='Iniciar partida';$('rangeValue').textContent=$('range').value+' px';say('Pulsa «Iniciar partida» para comenzar.');showAI('PARTIDA LISTA','Nexus está preparado. Al reiniciar la partida, la memoria de rondas anteriores se conserva.','La táctica, el motivo y los límites se mostrarán aquí durante el combate.');updateHUD();updateCombatInput();refreshLearning()}
+function resetRound(){$('resultOverlay').hidden=true;$('robotSelect').disabled=simulationRunning;Object.assign(player,{x:145,y:FLOOR-78,hp:player.maxHp,en:100,vx:0,vy:0,face:1,ground:true,platformId:null,springLock:0,hazardClock:0,def:false,flash:0,attack:0});Object.assign(enemy,{x:990,y:FLOOR-78,hp:nexusMaxHp(),en:100,vx:0,vy:0,face:-1,ground:true,platformId:null,springLock:0,hazardClock:0,def:false,flash:0,attack:0,aiLastDecisionX:990,aiStuckTime:0,aiLastRequestedMove:0});projectiles=[];particles=[];crates=CRATE_START.map(q=>({...q}));arenaClock=0;const lift=PLATFORMS.find(q=>q.id==='lift');lift.x=lift.baseX;lift.dx=0;PLATFORMS.forEach(q=>{if(q.moving)q.phase=0});session=makeSession();replayIndex=0;replayHeld={left:false,right:false,block:false};shotCooldown=0;playerMeleeCooldown=0;enemyShotCooldown=0;enemyMeleeCooldown=0;roundTime=90;running=false;paused=false;finished=false;aiClock=0;$('startBtn').disabled=simulationRunning;$('pauseBtn').disabled=true;$('pauseBtn').textContent='Pausar';$('status').textContent='● LISTO PARA JUGAR';$('startBtn').textContent='Iniciar partida';$('rangeValue').textContent=$('range').value+' px';say('Pulsa «Iniciar partida» para comenzar.');showAI('PARTIDA LISTA','Nexus está preparado. Al reiniciar la partida, la memoria de rondas anteriores se conserva.','La táctica, el motivo y los límites se mostrarán aquí durante el combate.');updateHUD();updateCombatInput();refreshLearning()}
 function updateArena(dt){
  arenaClock+=dt;
  for(const platform of PLATFORMS){
@@ -588,13 +611,13 @@ function shoot(from,to,isPlayer){
  if(!validation.valid){if(isPlayer)say(validation.message);return false}
  from.en-=15;
  if(isPlayer){shotCooldown=.42;record('shots');const shotDistance=Math.abs((from.x+from.w/2)-(to.x+to.w/2));if(shotDistance>250)session.longRangeShots=(session.longRangeShots||0)+1}
- else enemyShotCooldown=Math.max(.72,1.5-(level()-1)*.12);
+ else enemyShotCooldown=nexusShotCooldown();
  playSound('shot');
  const startX=from.x+(from.face>0?from.w+4:-12),startY=from.y+from.h*.43;
  let aimY=to.y+to.h*.45;
  if(!isPlayer){const flight=Math.min(.5,Math.abs(to.x-from.x)/620);const bias=ratios();let lead=to.vx*flight;if(bias.right>bias.left+.12)lead+=24;if(bias.left>bias.right+.12)lead-=24;aimY=to.y+to.h*.45+to.vy*flight*.38;if(bias.jump>.22&&to.y<FLOOR-to.h-8)aimY=FLOOR-28;aimY=Math.max(75,Math.min(FLOOR-15,aimY))}
- const dx=(to.x+to.w/2)-startX,dy=aimY-startY,dir=Math.sign(dx)||from.face,speed=isPlayer?610:560+(level()-1)*22,angle=Math.atan2(dy,Math.abs(dx));
- projectiles.push({x:startX,y:startY,vx:dir*Math.cos(angle)*speed,vy:Math.sin(angle)*speed,owner:isPlayer?'player':'enemy',life:1.5,damage:isPlayer?player.shotDamage:Math.min(13,9+(level()-1)),color:isPlayer?'#57edff':'#ff6379',r:7});
+ const dx=(to.x+to.w/2)-startX,dy=aimY-startY,dir=Math.sign(dx)||from.face,speed=isPlayer?610:nexusProjectileSpeed(),angle=Math.atan2(dy,Math.abs(dx));
+ projectiles.push({x:startX,y:startY,vx:dir*Math.cos(angle)*speed,vy:Math.sin(angle)*speed,owner:isPlayer?'player':'enemy',life:1.5,damage:isPlayer?player.shotDamage:nexusProjectileDamage(),color:isPlayer?'#57edff':'#ff6379',r:7});
  if(isPlayer)say('¡Disparo de plasma!');return true;
 }
 
@@ -606,7 +629,7 @@ function melee(from,to,isPlayer){
  from.en-=12;
  if(isPlayer){playerMeleeCooldown=.5;record('melee')}else enemyMeleeCooldown=.72;
  from.attack=.22;playSound('melee');
- const damage=isPlayer?player.meleeDamage:Math.min(17,11+(level()-1)),applied=to.def?damage*.22:damage;
+ const damage=isPlayer?player.meleeDamage:nexusMeleeDamage(),applied=to.def?damage*.22:damage;
  to.hp=Math.max(0,to.hp-applied);
  if(isPlayer)recordTacticDamage('received',applied);else recordTacticDamage('dealt',applied);
  to.flash=.18;burst(to.x+to.w/2,to.y+to.h*.43,'#ffe28a');playSound('hit');
@@ -616,18 +639,20 @@ function melee(from,to,isPlayer){
 
 function showResults(report){
  $('resultTitle').textContent=report.winner==='Atlas'?'¡VICTORIA DE '+player.label+'!':report.winner==='Nexus'?'NEXUS GANÓ':'EMPATE';
- $('resultLead').textContent='Ronda '+report.match+' · Robot elegido: '+report.robot+'.';
- const cards=[['Tu vida restante',Math.round(report.playerHp)],['Vida de Nexus',Math.round(report.enemyHp)],['Daño causado',Math.round(report.damageDealt)],['Disparos',report.shots],['Saltos',report.jumps],['Golpes',report.melee],['Defensas',report.blocks],['Duración',Math.round(report.duration)+' s']];
+ $('resultLead').textContent='Ronda '+report.match+' · Robot elegido: '+report.robot+'. Nexus ganó '+report.xpEarned+' XP y está en el nivel '+report.levelAfter+'.';
+ const cards=[['Tu vida restante',Math.round(report.playerHp)],['Vida de Nexus',Math.round(report.enemyHp)+' / '+report.enemyMaxHp],['Daño causado',Math.round(report.damageDealt)],['Disparos',report.shots],['Saltos',report.jumps],['Golpes',report.melee],['Defensas',report.blocks],['Duración',Math.round(report.duration)+' s']];
  $('resultStats').innerHTML=cards.map(([label,value])=>'<div class="result-stat"><b>'+value+'</b><span>'+label+'</span></div>').join('');
  const previous=memory.previousReport;
- $('resultCompare').textContent=previous?'Comparación con la ronda '+previous.match+': daño anterior '+Math.round(previous.damageDealt)+'; daño actual '+Math.round(report.damageDealt)+'. '+(report.damageDealt>previous.damageDealt?'Mejoraste el daño causado.':report.damageDealt<previous.damageDealt?'El daño causado fue menor.':'El daño se mantuvo igual.'):'Esta fue tu primera ronda registrada. En la siguiente podrás comparar los resultados.';
+ $('resultCompare').textContent=report.levelAfter>report.levelBefore?'¡NEXUS SUBIÓ AL NIVEL '+report.levelAfter+'! Desbloqueó: '+levelPerk(report.levelAfter):'Nexus ganó '+report.xpEarned+' XP. '+(report.levelAfter>=6?'Ya alcanzó el nivel máximo.':'Le faltan '+Math.max(0,LEVEL_XP[report.levelAfter]-memory.xp)+' XP para el siguiente nivel.')+' '+(previous?'Comparación: daño anterior '+Math.round(previous.damageDealt)+'; daño actual '+Math.round(report.damageDealt)+'.':'Sigue jugando para que Nexus evolucione y puedas comparar sus resultados.');
  $('resultOverlay').hidden=false;
 }
 function finishRound(){
  if(finished)return;finished=true;running=false;paused=false;
  const winner=player.hp>enemy.hp?'Atlas':enemy.hp>player.hp?'Nexus':'Empate';
- const report={match:memory.matches+1,winner,robot:player.label,playerHp:player.hp,enemyHp:enemy.hp,damageDealt:Math.max(0,MAX_HP-enemy.hp),damageReceived:Math.max(0,player.maxHp-player.hp),duration:Math.max(0,90-Math.max(0,roundTime)),shots:session.shots||0,jumps:session.jumps||0,melee:session.melee||0,blocks:session.blocks||0,actions:session.actions||0};
+ const levelBefore=level(),maxHpBefore=nexusMaxHp();
+ const report={match:memory.matches+1,winner,robot:player.label,playerHp:player.hp,enemyHp:enemy.hp,enemyMaxHp:maxHpBefore,damageDealt:Math.max(0,maxHpBefore-enemy.hp),damageReceived:Math.max(0,player.maxHp-player.hp),duration:Math.max(0,90-Math.max(0,roundTime)),shots:session.shots||0,jumps:session.jumps||0,melee:session.melee||0,blocks:session.blocks||0,actions:session.actions||0};
  memory.previousReport=memory.lastReport||null;memory.lastReport=report;memory.matches++;
+ const xpEarned=simulationRunning?0:matchXpReward(report);if(!simulationRunning)memory.xp=(Number(memory.xp)||0)+xpEarned;report.xpEarned=xpEarned;report.levelBefore=levelBefore;report.levelAfter=level();
  Object.keys(blankStats()).forEach(k=>memory.stats[k]=(memory.stats[k]||0)+(session[k]||0));
  TACTIC_IDS.forEach(id=>{const old=memory.experience.tactics[id]||{attempts:0,dealt:0,received:0},now=session.tactics[id]||{attempts:0,dealt:0,received:0};memory.experience.tactics[id]={attempts:old.attempts+now.attempts,dealt:old.dealt+now.dealt,received:old.received+now.received}});
  memory.experience.rounds=(memory.experience.rounds||0)+1;
@@ -641,12 +666,12 @@ function finishRound(){
  if(winner==='Atlas'){say('¡Victoria de '+player.label+'! Nexus guardó tus movimientos.');playSound('win')}
  else if(winner==='Nexus'){say('Nexus ganó. Ha guardado lo que observó.');playSound('lose')}
  else{say('Empate. Nexus guardó los patrones observados.');playSound('win')}
- showAI('SECUENCIA GUARDADA','Nexus guardó tus movimientos y actualizará su estrategia en la próxima ronda.','Acciones guardadas: '+memory.timeline.length+'. Partidas completadas: '+memory.matches+'.'+(stored?' Memoria guardada en este navegador.':' No se pudo guardar la memoria del navegador.'));
+ showAI(report.levelAfter>report.levelBefore?'¡NEXUS SUBIÓ AL NIVEL '+report.levelAfter+'!':'SECUENCIA GUARDADA','Nexus guardó tus movimientos y actualizará su estrategia en la próxima ronda.','+'+report.xpEarned+' XP · Nivel '+report.levelAfter+'. '+(report.levelAfter>report.levelBefore?'Mejora desbloqueada: '+levelPerk(report.levelAfter)+'. ':'')+'Acciones guardadas: '+memory.timeline.length+'. Partidas completadas: '+memory.matches+'.'+(stored?' Memoria guardada en este navegador.':' No se pudo guardar la memoria del navegador.'));
  refreshLearning();updateHUD();renderMatchHistory();if(!simulationRunning)showResults(report);else $('resultOverlay').hidden=true;
 }
 function handlePlayer(){player.vx=0;if(keys.a||keys.ArrowLeft){player.vx=-player.speed;player.face=-1}if(keys.d||keys.ArrowRight){player.vx=player.speed;player.face=1}if(player.vx<0){}player.def=!!keys.k;if(player.def&&!keys._def){record('blocks');keys._def=true}if(!player.def)keys._def=false;if(keys.j&&!keys._j){melee(player,enemy,true);keys._j=true}if(!keys.j)keys._j=false;if((keys.l||keys.space)&&!keys._l){shoot(player,enemy,true);keys._l=true}if(!keys.l&&!keys.space)keys._l=false}
 function update(dt){if(!running||paused||finished)return;roundTime-=dt;updateArena(dt);shotCooldown=Math.max(0,shotCooldown-dt);playerMeleeCooldown=Math.max(0,playerMeleeCooldown-dt);enemyShotCooldown=Math.max(0,enemyShotCooldown-dt);enemyMeleeCooldown=Math.max(0,enemyMeleeCooldown-dt);enemyCopyJumpCooldown=Math.max(0,enemyCopyJumpCooldown-dt);
-[player,enemy].forEach(f=>{f.en=Math.min(100,f.en+8*dt);f.attack=Math.max(0,f.attack-dt);f.flash=Math.max(0,f.flash-dt)});
+player.en=Math.min(100,player.en+8*dt);enemy.en=Math.min(100,enemy.en+nexusEnergyRegen()*dt);[player,enemy].forEach(f=>{f.attack=Math.max(0,f.attack-dt);f.flash=Math.max(0,f.flash-dt)});
 handlePlayer();const oldPlayerX=player.x;player.x=Math.max(12,Math.min(ARENA_WIDTH-player.w-12,player.x+player.vx*dt));resolveCrateCollision(player,oldPlayerX);if((keys.w||keys.ArrowUp)&&player.ground&&!keys._w){player.vy=-500;player.ground=false;record('jumps');playSound('jump');keys._w=true}if(!(keys.w||keys.ArrowUp))keys._w=false;applyVerticalPhysics(player,dt);applyHazards(player);
 capturePlayerInput(dt);
 const dx=(player.x+player.w/2)-(enemy.x+enemy.w/2),dist=Math.abs(dx);
@@ -744,7 +769,7 @@ $('invalidMoveTest').onclick=()=>{
 };
 runSavedDecisionTests();
 
-function createBlankMemory(){return {matches:0,stats:blankStats(),recentMatches:[],timeline:[],lastReport:null,previousReport:null,experience:blankExperience()}}
+function createBlankMemory(){return {matches:0,xp:0,stats:blankStats(),recentMatches:[],timeline:[],lastReport:null,previousReport:null,experience:blankExperience()}}
 function createRandomPlans(seed){
  let state=seed>>>0;if(!state)state=0x6d2b79f5;
  const random=()=>{state^=state<<13;state^=state>>>17;state^=state<<5;return (state>>>0)/4294967296};
@@ -810,7 +835,7 @@ $('soundBtn').onclick=()=>{soundEnabled=!soundEnabled;try{localStorage.setItem('
 $('resultNextBtn').onclick=()=>{$('resultOverlay').hidden=true;$('startBtn').click()};
 $('resultCloseBtn').onclick=()=>{$('resultOverlay').hidden=true};
 $('range').oninput=()=>{$('rangeValue').textContent=$('range').value+' px';if(running)showAI('RECALCULANDO','Cambiaste el rango de ataque. Nexus usará la nueva condición.','Nuevo rango: '+$('range').value+' px.')};
-$('clearMemoryBtn').onclick=()=>{if(!confirm('¿Borrar toda la memoria de movimientos aprendida por Nexus en este navegador?'))return;memory={matches:0,stats:blankStats(),recentMatches:[],timeline:[],lastReport:null,previousReport:null,experience:blankExperience()};saveMemory();replayIndex=0;replayHeld={left:false,right:false,block:false};refreshLearning();showAI('MEMORIA REINICIADA','Nexus olvidó los patrones guardados.','Empezará a reconocer tu estilo desde cero.');say('Memoria aprendida borrada. La ronda actual no se modificó.')};
+$('clearMemoryBtn').onclick=()=>{if(!confirm('¿Borrar toda la memoria de movimientos aprendida por Nexus en este navegador?'))return;memory={matches:0,xp:0,stats:blankStats(),recentMatches:[],timeline:[],lastReport:null,previousReport:null,experience:blankExperience()};saveMemory();replayIndex=0;replayHeld={left:false,right:false,block:false};refreshLearning();showAI('MEMORIA REINICIADA','Nexus olvidó los patrones guardados.','Empezará a reconocer tu estilo desde cero.');say('Memoria aprendida borrada. La ronda actual no se modificó.')};
 
 updateSoundButton();renderMemoryTimeline();renderMatchHistory();updateCombatInput();
 
