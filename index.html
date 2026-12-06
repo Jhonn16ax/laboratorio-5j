@@ -159,7 +159,7 @@
   <div class="result-actions"><button id="resultNextBtn">Siguiente partida</button><button id="resultCloseBtn" class="alt">Cerrar resultados</button></div>
  </section>
 </div>
-<div class="footer">Robot Arena AI · Prototipo local · Sin API, cuentas ni servicios de pago</div>
+<div class="footer">Robot Arena AI · Proyecto 3 · HTML, CSS y JavaScript · Sin API ni servicios de pago</div>
 </div>
 <script>
 (()=>{
@@ -618,14 +618,14 @@ function runSavedDecisionTests(){
  return {rows,passed,total:rows.length};
 }
 $('saveDecisionTests').onclick=()=>{
- savedDecisionTests=defaultDecisionTests().map(test=>({...test,expected:chooseNexusDecision(test.input,{ratios:test.ratios,experience:test.experience}).label}));
+ savedDecisionTests=defaultDecisionTests();
  try{localStorage.setItem(DECISION_TEST_KEY,JSON.stringify(savedDecisionTests));$('decisionTestStatus').textContent='Se guardaron 3 entradas con la sugerencia que produce la aplicación.'}
  catch(_){$('decisionTestStatus').textContent='No se pudieron guardar las pruebas en este navegador.'}
  runSavedDecisionTests();
 };
 $('repeatDecisionTests').onclick=runSavedDecisionTests;
 $('changeDecisionCondition').onclick=()=>{
- const test=savedDecisionTests[0],changedInput={...test.input,distance:420,dx:420};
+ const test=savedDecisionTests[0],changedInput={...test.input,distance:420};
  const before=chooseNexusDecision(test.input,{ratios:test.ratios,experience:test.experience||blankExperience()});
  const after=chooseNexusDecision(changedInput,{ratios:test.ratios,experience:test.experience||blankExperience()});
  $('decisionTestOutput').textContent='Prueba 1 original: distancia '+test.input.distance+' px → '+before.label+'. Prueba modificada: distancia '+changedInput.distance+' px → '+after.label+'. Solo cambió la distancia; se mantuvieron el perfil de movimientos, la energía, el rango y las demás condiciones. La regla de distancia produjo el cambio.';
@@ -678,7 +678,7 @@ async function runRandomMatchExperiment(){
   for(let i=0;i<10;i++){ $('simulationStatus').textContent='Memoria sin usar: preparando partida '+(i+1)+'/10…';const winner=await playRandomSimulationMatch(plans[i],false,'Memoria sin usar',i+1);addSimulationOutcome(off,winner)}
   $('memoryOnWins').textContent=on.wins;$('memoryOnDraws').textContent=on.draws;$('memoryOnLosses').textContent=on.losses;
   $('memoryOffWins').textContent=off.wins;$('memoryOffDraws').textContent=off.draws;$('memoryOffLosses').textContent=off.losses;
-  $('simulationConclusion').textContent='Se usaron las mismas 10 secuencias aleatorias de jugador en ambas series (semilla '+seed+'). Con memoria activada, Nexus registra la primera serie y usa esos datos para decidir en las siguientes. Sin usar memoria, mantiene su conducta básica. Los resultados corresponden a esta simulación y pueden variar al repetirla.';
+  $('simulationConclusion').textContent='Se usaron las mismas 10 secuencias aleatorias de un jugador en ambas series de 10 partidas (semilla '+seed+'). Con memoria activada, Nexus registra la primera serie y usa esos datos para decidir en las siguientes. Sin usar memoria, mantiene su conducta básica. Los resultados corresponden a esta simulación y pueden variar al repetirla.';
   $('simulationResults').hidden=false;$('simulationStatus').textContent='Experimento terminado: 10 partidas con memoria activada y 10 sin usar memoria.';
  }catch(error){$('simulationStatus').textContent='El experimento se interrumpió: '+(error?.message||'error inesperado')+'. Tu memoria personal será restaurada.'}
  finally{
